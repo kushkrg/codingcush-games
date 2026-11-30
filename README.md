@@ -13,6 +13,16 @@ Source of [games.codingcush.com](https://games.codingcush.com): free browser gam
 
 Hostinger's Git deployment pulls the `main` branch into `public_html/games`, so a push to `main` goes live.
 
+**The deploy rebuilds `public_html/games` from git, so anything uploaded there by
+hand is wiped on the next push** (it removed Devbhoomi Drive's web build on
+2026-11-30). Devbhoomi Drive is too big for git (its pack is ~230 MB, GitHub's
+limit is 100 MB), so its files live OUTSIDE the deployed folder, in
+`/home/u113031453/domains/codingcush.com/devbhoomi-live/` (File Manager: the top
+level, next to `public_html`), and `devbhoomi` in this repo is a symlink to it.
+Upload new web builds and `update/` files there, never into `games/devbhoomi`
+or through `games/devbhoomi` (the same folder); just never remove the symlink
+from git.
+
 ## Database
 
 Nothing to set up: with no `api/config.php` the API keeps accounts, saves and scores in one SQLite file, stored outside the web folder (`games-data/games.sqlite` beside `public_html`). To move to MySQL later, run `api/schema.sql` in phpMyAdmin and create `api/config.php` from `api/config.sample.php`; that file is ignored by git and blocked from the web.
