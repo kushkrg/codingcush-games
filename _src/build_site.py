@@ -1,6 +1,7 @@
 """Builds the static pages of games.codingcush.com into ../games-site.
 Usage: python3 build_site.py     (edit GAMES below to add a game, then run again)"""
 import json
+import re
 from datetime import date
 from pathlib import Path
 
@@ -105,6 +106,24 @@ footer a{color:var(--muted)}
 .dl-perks{display:flex;flex-wrap:wrap;gap:10px 26px;margin:22px 0 0;padding:16px 0 0;border-top:1px solid var(--line);list-style:none;color:var(--muted);font-size:15px}
 .dl-perks li::before{content:"✓";color:#7ef0b0;font-weight:800;margin-right:8px}
 @media (max-width:820px){.dl{padding:22px 18px}.dl-grid{grid-template-columns:1fr}.dl-card .btn{padding:14px 16px;font-size:16px}}
+/* Devbhoomi Drive page */
+.dl-grid.three{grid-template-columns:repeat(3,1fr)}
+.dl-grid.three .dl-card .btn{margin-top:auto}
+.dl-card.mine{border-color:rgba(255,209,102,.7)}
+@media (max-width:1000px){.dl-grid.three{grid-template-columns:1fr}}
+.facts{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;list-style:none;margin:0 0 40px;padding:0}
+.facts li{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-align:center}
+.facts b{display:block;font-size:24px;color:var(--gold);line-height:1.2}
+.facts span{font-size:13.5px;color:var(--muted)}
+@media (max-width:820px){.facts{grid-template-columns:repeat(3,1fr)}.facts b{font-size:18px;white-space:nowrap}.facts span{font-size:12.5px}.facts li{padding:10px 6px}}
+.feats{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:18px}
+.feat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px}
+.feat h3{font-size:18.5px;margin-bottom:8px;color:var(--text)}
+.feat p{margin:0;color:var(--muted);font-size:15.5px}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:16px}
+.gallery figure{margin:0}
+.gallery img{border-radius:14px;border:1px solid var(--line);width:100%;aspect-ratio:16/9;object-fit:cover}
+.gallery figcaption{color:var(--muted);font-size:14px;margin-top:6px}
 @media (max-width:820px){.hero,.cols{grid-template-columns:1fr}.hero{padding-top:8px}nav a{margin-left:14px}.btn.ghost{margin:10px 0 0}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto}}
 """
@@ -206,7 +225,7 @@ LIVE_JS = r"""
 """
 
 
-def page(path, title, description, body, schema, preload=""):
+def page(path, title, description, body, schema, preload="", og="/assets/vyomastra-og.jpg", og_alt=""):
     url = SITE + path
     graph = json.dumps({"@context": "https://schema.org", "@graph": schema}, ensure_ascii=False, separators=(",", ":"))
     return f"""<!DOCTYPE html>
@@ -223,10 +242,12 @@ def page(path, title, description, body, schema, preload=""):
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{description}">
 <meta property="og:url" content="{url}">
-<meta property="og:image" content="{SITE}/assets/vyomastra-og.jpg">
+<meta property="og:image" content="{SITE}{og}">{f'''
+<meta property="og:image:alt" content="{og_alt}">''' if og_alt else ""}
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{SITE}{og}">
 <meta name="theme-color" content="#070b1a">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon.png" type="image/png" sizes="64x64">
@@ -260,7 +281,7 @@ HERO_IMG = """<img src="/assets/vyomastra-800.webp" srcset="/assets/vyomastra-48
 PRELOAD = '<link rel="preload" as="image" href="/assets/vyomastra-800.webp" imagesrcset="/assets/vyomastra-480.webp 480w, /assets/vyomastra-800.webp 800w, /assets/vyomastra-1280.webp 1280w" imagesizes="(max-width: 820px) 94vw, 540px" fetchpriority="high">\n'
 
 HOME_FAQ = [
-    ("Are the games on CodingCush Games free?", "Yes. Every game on CodingCush Games is free. Play in the browser with nothing to install, or download Vyomastra for Windows or macOS to play offline. An account is optional."),
+    ("Are the games on CodingCush Games free?", "Yes. Every game on CodingCush Games is free. Play in the browser with nothing to install, or download Vyomastra for Windows or macOS, or Devbhoomi Drive for Android, Windows or macOS. An account is optional."),
     ("Do I need an account to play?", "No. You can play as a guest and your progress is saved in that browser. A free account saves your progress online, so it follows you to another device, and puts your best scores on the global leaderboard."),
     ("Which devices can run the games?", "The games run in a current version of Chrome, Edge, Firefox or Safari on a phone, tablet, laptop or desktop computer. You can play with touch, a keyboard or a gamepad."),
     ("What are the games made with?", "The games are made with Godot 4, a free and open-source game engine, and exported to WebAssembly so they run inside the browser."),
@@ -269,9 +290,9 @@ HOME_FAQ = [
 home_body = f"""
 <div class="hero">
   <div>
-    <span class="tag">Free · Browser, Windows &amp; Mac</span>
+    <span class="tag">Free · Browser, Android, Windows &amp; Mac</span>
     <h1>Free browser games with saved progress</h1>
-    <p class="lead">CodingCush Games is a collection of free games that run in your browser. They are built with the Godot engine, and a free account keeps your coins, unlocks and scores online.</p>
+    <p class="lead">CodingCush Games is a collection of free games that run in your browser, from the space shooter Vyomastra to Devbhoomi Drive, a 3D drive up the real road to Nainital. They are built with the Godot engine, and a free account keeps your coins, unlocks and scores online.</p>
     <a class="btn" href="/vyomastra/play/">▶ Play Vyomastra</a><a class="btn ghost" href="#games">All games</a>
   </div>
   <a class="shot" href="/vyomastra/" aria-label="Vyomastra: game details and how to play">{HERO_IMG}<span class="badge">▶ PLAY</span></a>
@@ -280,6 +301,14 @@ home_body = f"""
 <section id="games" aria-labelledby="games-h">
   <h2 id="games-h">Games</h2>
   <div class="grid">
+    <a class="card" href="/devbhoomi-drive/">
+      <img src="/assets/devbhoomi-480.webp" width="480" height="270" alt="" loading="lazy" decoding="async">
+      <div class="body">
+        <h3>Devbhoomi Drive</h3>
+        <p>A 3D driving game on the real mountain road from Kathgodam to Nainital: a 4x4 and a bike, Naini Lake, hill villages and rides with friends.</p>
+        <ul class="chips"><li>Driving</li><li>Browser · Android · Windows · Mac</li><li>Online rooms</li></ul>
+      </div>
+    </a>
     <a class="card" href="/vyomastra/">
       <img src="/assets/vyomastra-480.webp" width="480" height="270" alt="" loading="lazy" decoding="async">
       <div class="body">
@@ -320,7 +349,7 @@ home_body = f"""
 home_schema = [
     {"@type": "WebSite", "@id": SITE + "/#site", "url": SITE + "/", "name": "CodingCush Games", "description": "Free browser games made with the Godot engine.", "publisher": {"@id": ORG["@id"]}, "inLanguage": "en"},
     ORG,
-    {"@type": "ItemList", "name": "Games", "itemListElement": [{"@type": "ListItem", "position": 1, "url": SITE + "/vyomastra/", "name": "Vyomastra"}]},
+    {"@type": "ItemList", "name": "Games", "itemListElement": [{"@type": "ListItem", "position": 1, "url": SITE + "/devbhoomi-drive/", "name": "Devbhoomi Drive"}, {"@type": "ListItem", "position": 2, "url": SITE + "/vyomastra/", "name": "Vyomastra"}]},
     {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in HOME_FAQ]},
 ]
 
@@ -467,7 +496,7 @@ game_schema = [
 
 (OUT / "vyomastra").mkdir(parents=True, exist_ok=True)
 (OUT / "index.html").write_text(page("/", "CodingCush Games: free browser games with saved progress",
-    "Play free games in your browser, or download them for Windows and macOS. Made with the Godot engine by CodingCush. A free account saves your progress and posts your scores to the global leaderboard.",
+    "Play free games in your browser, or download them for Android, Windows and macOS. Made with the Godot engine by CodingCush. A free account saves your progress and posts your scores to the global leaderboard.",
     home_body, home_schema, PRELOAD))
 (OUT / "vyomastra" / "index.html").write_text(page("/vyomastra/", "Vyomastra: free space shooter to play in your browser",
     "Vyomastra is a free browser space shooter with five weapons, boss fights, ships to unlock and a global leaderboard. Play in your browser or download it for Windows and macOS.",
@@ -496,6 +525,9 @@ PRIVACY_BODY = """<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Games<
 
   <h2>Sign in with Google or Facebook</h2>
   <p>If you choose "Continue with Google" or "Continue with Facebook", that company asks your permission and then gives us your <b>email address</b> and your <b>name</b>. We use the email to find or create your account and the name only to set your starting pilot name. We do not receive your password, friends list, photos or posts, and we never post anything on your behalf. Signing in with the same email by another method opens the same account.</p>
+
+  <h2>Devbhoomi Drive: online rooms, travel log and updates</h2>
+  <p>In Devbhoomi Drive's online rooms, the other players in your room see your name, character and vehicle, and where you are driving. Text chat and voice chat (only when you switch your microphone on) are passed live through our game server to the players in the same room; the server does not record or keep them. If you sign in, your travel log (places reached, best times, coins and items) is saved with your account. The downloaded app checks this site for a new version when it starts; that check sends no personal information.</p>
 
   <h2>Backups</h2>
   <p>We also note when an account was last used (to the hour), so inactive accounts can be told apart.</p>
@@ -623,6 +655,12 @@ MINI_PRIVACY = """<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Games<
     "Vyomastra Mini stores your scores and settings only on your own computer. It collects no personal data, has no tracking and its only permission is storage.",
     MINI_PRIVACY, [ORG, {"@type": "WebPage", "@id": SITE + "/vyomastra-mini/privacy/", "url": SITE + "/vyomastra-mini/privacy/", "name": "Vyomastra Mini privacy policy", "dateModified": TODAY}]))
 
+# ---------------------------------------------------------------- Devbhoomi Drive (/devbhoomi-drive/)
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import devbhoomi_page
+DD = devbhoomi_page.build(page, SITE, ORG, TODAY, OUT)
+
 (OUT / "admin").mkdir(parents=True, exist_ok=True)
 # The admin tools now live in the CodingCush admin panel (Admin > Games); this address points there.
 ADMIN_HOME = "https://codingcush.com/admin/games"
@@ -639,21 +677,23 @@ ADMIN_HOME = "https://codingcush.com/admin/games"
     "background_color": "#070b1a", "theme_color": "#070b1a",
     "icons": [{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"}]}, indent=1))
 (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin/\n\nSitemap: {SITE}/sitemap.xml\n")
-urls = ["/", "/vyomastra/", "/privacy/", "/vyomastra-mini/", "/vyomastra-mini/privacy/"]
+urls = ["/", "/devbhoomi-drive/", "/vyomastra/", "/privacy/", "/vyomastra-mini/", "/vyomastra-mini/privacy/"]
 (OUT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     + "".join(f"  <url><loc>{SITE}{u}</loc><lastmod>{TODAY}</lastmod></url>\n" for u in urls) + "</urlset>\n")
 (OUT / "llms.txt").write_text(f"""# CodingCush Games
 
-> Free games that run in the web browser, made with the Godot 4 engine by CodingCush (codingcush.com). Playable in the browser with nothing to install, or downloadable for Windows and macOS to play offline. No real-money purchases. A free account saves progress online and posts scores to a global leaderboard.
+> Free games that run in the web browser, made with the Godot 4 engine by CodingCush (codingcush.com). Playable in the browser with nothing to install, or downloadable for Windows and macOS (Devbhoomi Drive also for Android) to play offline. No real-money purchases. A free account saves progress online and posts scores to a global leaderboard.
 
 ## Games
 
+- [Devbhoomi Drive]({SITE}/devbhoomi-drive/): free 3D driving game on the real mountain road from Kathgodam to Nainital (National Highway 109, 33.9 km, 14 hairpin bends) in Uttarakhand, India, built from SRTM elevation data and OpenStreetMap. Play it in the browser at {SITE}/devbhoomi/ or download it for Android (APK), Windows and macOS (version {DD["version"]}; the apps update themselves). Not a race: drive at your own pace. {" ".join(t + ": " + re.sub("<[^>]+>", "", d) for t, d in DD["features"])}
 - [Vyomastra]({SITE}/vyomastra/): free vertical space shooter. Five weapons (Blaster, Rapid, Heavy, Wide, Pierce), boss fights, three ships (Arrow, Bulwark, Wisp), paint colours, coins and diamonds, global leaderboard. Plays with touch, mouse, keyboard or gamepad. Eight levels are playable (Low Orbit, Rock Belt, Ice Moon, Storm Giant, The Hive, Scrap Sea, Armada and The Core). In Rock Belt, large asteroids cannot be destroyed and must be dodged. In Ice Moon, frost shots freeze the ship (slower movement and firing) instead of costing a life; a second freeze while frozen costs a life. In Storm Giant, gusts of wind push the ship sideways and lightning strikes a column of the screen about a second after a flickering warning line appears. In The Hive, captured pilots drift down wrapped in green webs: shooting or touching the web frees them for score and coins, and every third rescue drops an extra life. In Scrap Sea, a cargo ship flies ahead of the player: raiders line up above it and dive, scrap dents it and snipers fire yellow shots at it; if its hull reaches zero the mission is lost, and the hull slowly repairs itself when left alone. In Armada, every enemy that leaves the bottom of the screen alive weakens a defence line of 12 points (a frigate costs 3); at zero the mission is lost. Two computer-flown wingmen fly beside the player and fire with them. In The Core, the final boss cannot be damaged while shield nodes circle it; destroying every node opens it for about eight seconds, after which the nodes return, one more each time (up to five). It has three stages that add frost, lightning, spiral fire, wind and mites.
 
 ## Facts
 
 - Price: free. Coins and diamonds are earned only by playing.
 - Platform: current Chrome, Edge, Firefox or Safari on a phone, tablet, laptop or desktop computer.
+- Controls (Devbhoomi Drive): W A S D or arrow keys to drive, Shift turbo, Q auto drive, V switch between the 4x4 and the bike, F get out or in, R back to the road, C camera view, E viewpoint, P photo mode, Esc pause; on touch screens arrow and brake buttons, a thumb stick or tilt steering, and an AUTO button.
 - Controls (Vyomastra): on touch screens drag to move (fires automatically); with a mouse the ship follows the cursor and the left button fires; arrow keys or WASD to move, Space or J to fire, Esc or P to pause; gamepad supported.
 - Accounts: optional; email and password, or Google or Facebook sign-in, inside each game under Account. Accounts can be deleted there too.
 - Privacy policy: {SITE}/privacy/

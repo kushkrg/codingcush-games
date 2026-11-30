@@ -1,0 +1,28 @@
+{
+ "build": 1,
+ "version": "1.0.0",
+ "base": "dcde4bc6483c8e4d",
+ "notes": "The first Android and Windows app: auto drive, tilt steering, the new loading screen, and updates from the website.",
+ "page": "https://games.codingcush.com/devbhoomi-drive/",
+ "android": {
+  "pck": "android-1.pck",
+  "size": 228430352,
+  "sha256": "94dbf60f98397f9a771c74c709cbe017437f308c0777e8af4b981d49e5e79979",
+  "app": "Devbhoomi-Drive-1.0.0.apk",
+  "app_size": 238751472
+ },
+ "windows": {
+  "pck": "windows-1.pck",
+  "size": 228430336,
+  "sha256": "cbf098d14590bfa2aa4c07c555382fdc631ec1706c0d48c6b8ae123eca856bc4",
+  "app": "Devbhoomi-Drive-1.0.0-Windows.zip",
+  "app_size": 243897935
+ },
+ "macos": {
+  "pck": "macos-1.pck",
+  "size": 228430256,
+  "sha256": "eff8cc84fd59fbb3a931c1b4d16eb49c55c46b93e268ac5e9c1b1c5598e8299d",
+  "app": "Devbhoomi-Drive-1.0.0-macOS.zip",
+  "app_size": 265303275
+ }
+}
