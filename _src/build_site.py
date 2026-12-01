@@ -281,7 +281,7 @@ HERO_IMG = """<img src="/assets/vyomastra-800.webp" srcset="/assets/vyomastra-48
 PRELOAD = '<link rel="preload" as="image" href="/assets/vyomastra-800.webp" imagesrcset="/assets/vyomastra-480.webp 480w, /assets/vyomastra-800.webp 800w, /assets/vyomastra-1280.webp 1280w" imagesizes="(max-width: 820px) 94vw, 540px" fetchpriority="high">\n'
 
 HOME_FAQ = [
-    ("Are the games on CodingCush Games free?", "Yes. Every game on CodingCush Games is free. Play in the browser with nothing to install, or download Vyomastra for Windows or macOS, or Devbhoomi Drive for Android, Windows or macOS. An account is optional."),
+    ("Are the games on CodingCush Games free?", "Yes. Every game on CodingCush Games is free. Play in the browser with nothing to install, or download Vyomastra or Devbhoomi Drive for Android, Windows or macOS. An account is optional."),
     ("Do I need an account to play?", "No. You can play as a guest and your progress is saved in that browser. A free account saves your progress online, so it follows you to another device, and puts your best scores on the global leaderboard."),
     ("Which devices can run the games?", "The games run in a current version of Chrome, Edge, Firefox or Safari on a phone, tablet, laptop or desktop computer. You can play with touch, a keyboard or a gamepad."),
     ("What are the games made with?", "The games are made with Godot 4, a free and open-source game engine, and exported to WebAssembly so they run inside the browser."),
@@ -314,7 +314,7 @@ home_body = f"""
       <div class="body">
         <h3>Vyomastra</h3>
         <p>A space shooter with five weapons, boss fights, three ships to unlock and paint jobs to buy.</p>
-        <ul class="chips"><li>Shooter</li><li>Touch · Mouse · Keyboard · Gamepad</li><li>Leaderboard</li></ul>
+        <ul class="chips"><li>Shooter</li><li>Browser · Android · Windows · Mac</li><li>Leaderboard</li></ul>
       </div>
     </a>
     <div class="card soon"><div><h3>More games on the way</h3><p>New games appear here as they are finished.</p></div></div>
@@ -357,10 +357,10 @@ GAME_FAQ = [
     ("What is Vyomastra?", "Vyomastra is a free vertical space shooter that runs in the browser. You fly a fighter up the screen, shoot waves of enemy ships, collect weapon pick-ups, coins and diamonds, and fight a boss at the end of the level."),
     ("Is Vyomastra free?", "Yes. Vyomastra is free to play and has no purchases with real money. Coins and diamonds are earned only by playing."),
     ("How do I play Vyomastra?", "On a phone, drag a finger to move and the ship fires by itself. On a computer, move the mouse and the ship follows it, and hold the left button to fire; or move with the arrow keys or W A S D, hold Space or J to fire, and press Esc or P to pause. A gamepad also works: left stick or D-pad to move and the A button to fire."),
-    ("Can I play Vyomastra offline?", "Yes. Download Vyomastra for Windows or macOS from the game page. It needs no internet once downloaded and saves your progress on the computer. Sign in with your email in the game to keep that progress in the cloud and share it with the browser version."),
-    ("How do I save my progress in Vyomastra?", "Progress saves automatically in your browser. To keep it online and use it on another device, open Account in the game menu and create a free account with an email and password."),
+    ("Can I play Vyomastra offline?", "Yes. Download Vyomastra for Android, Windows or macOS from the game page. It needs no internet once downloaded and saves your progress on the device. Sign in with Google or your email in the game to keep that progress in the cloud and share it with the browser version."),
+    ("How do I save my progress in Vyomastra?", "Progress saves automatically in your browser. To keep it online and use it on another device, open Account in the game menu and sign in with Google, or create a free account with an email and password."),
     ("How do I unlock new ships in Vyomastra?", "Open Hangar in the game menu. Bulwark costs 1,200 coins and Wisp costs 20 diamonds. Coins drop from every enemy you destroy; diamonds come from bosses and from clearing a level for the first time."),
-    ("Can I play Vyomastra on a phone?", "Yes. On a phone or tablet, drag a finger anywhere on the screen to move the ship; it fires automatically while your finger is down. Tap the pause button at the top to pause."),
+    ("Can I play Vyomastra on a phone?", "Yes. Play it in the phone's browser, or download the Android app (APK) from the game page. Drag a finger anywhere on the screen to move the ship; it fires automatically while your finger is down. Tap the pause button at the top, or the phone's back button, to pause."),
     ("How many levels does Vyomastra have?", "All eight levels are playable: Low Orbit, with the Gatekeeper boss; Rock Belt, an asteroid field with the Crusher boss; Ice Moon, where frost shots freeze your ship, with the Frost Manta boss; Storm Giant, with wind that pushes your ship and lightning to dodge, with the Storm Eye boss; The Hive, where you free captured pilots from webs while swarms of mites chase you, with the Hive Queen boss; Scrap Sea, an escort mission where you protect a cargo ship from raiders, with the Junk Titan boss; Armada, where you and two wingmen hold a line that enemies must not cross, with the Dreadnought boss; and The Core, the final mission, whose boss hides behind a shield until you destroy the nodes circling it. Each level unlocks when you beat the one before it."),
 ]
 
@@ -369,39 +369,45 @@ WEAPONS = [("Blaster", "Blue", "Starting weapon. Balanced speed and fire rate.")
            ("Pierce", "Cyan", "Shots pass through enemies and hit everything in line.")]
 SHIPS = [("Arrow", "Free", "Balanced all-rounder."), ("Bulwark", "1,200 coins", "One extra life, but slower."), ("Wisp", "20 diamonds", "Fastest ship with the smallest hit area.")]
 
-# Desktop builds kept in /downloads/ (named Vyomastra-<version>-Windows.zip / -macOS.zip).
-def find_download(platform):
-    found = sorted((OUT / "downloads").glob(f"Vyomastra-*-{platform}.zip"))
+# Builds kept in /downloads/ (named Vyomastra-<version>-Windows.zip / -macOS.zip / -Android.apk).
+def find_download(platform, ext="zip"):
+    found = sorted((OUT / "downloads").glob(f"Vyomastra-*-{platform}.{ext}"))
     if not found:
         return None
     f = found[-1]
     return {"href": "/downloads/" + f.name, "version": f.name.split("-")[1], "mb": round(f.stat().st_size / 1048576)}
 
 
-WIN_DL, MAC_DL = find_download("Windows"), find_download("macOS")
+WIN_DL, MAC_DL, AND_DL = find_download("Windows"), find_download("macOS"), find_download("Android", "apk")
+ICON_PHONE = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10.5 18.5h3"/></svg>'
 ICON_PC = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="13" rx="2"/><path d="M8 20.5h8M12 16.5v4"/></svg>'
 ICON_LAPTOP = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4.5" width="16" height="11" rx="1.6"/><path d="M2 19.5h20l-1.6-4H3.6z"/></svg>'
 
 
-def download_card(info, key, name, needs, icon, steps):
+def download_card(info, key, name, needs, icon, steps, kind="No installer", summary="First time opening it"):
     if not info:
         return ""
     items = "".join(f"<li>{x}</li>" for x in steps)
     return f"""<article class="dl-card">
       <div class="dl-top"><span class="dl-icon">{icon}</span><div><h3>{name}</h3><small>{needs}</small></div></div>
-      <ul class="dl-meta"><li>Version {info['version']}</li><li>{info['mb']} MB</li><li>No installer</li></ul>
+      <ul class="dl-meta"><li>Version {info['version']}</li><li>{info['mb']} MB</li><li>{kind}</li></ul>
       <a class="btn" href="{info['href']}" download data-download="{key}">⬇ Download for {name}</a>
-      <details><summary>First time opening it</summary><ol>{items}</ol></details>
+      <details><summary>{summary}</summary><ol>{items}</ol></details>
     </article>"""
 
 
-DOWNLOAD_BOX = "" if not (WIN_DL or MAC_DL) else f"""
+DOWNLOAD_BOX = "" if not (WIN_DL or MAC_DL or AND_DL) else f"""
 <section class="dl" id="download" aria-labelledby="dl-h">
   <div class="dl-head">
-    <div><span class="tag">Play offline</span><h2 id="dl-h">Download Vyomastra for your computer</h2></div>
-    <p>The same game as in the browser, as an app for Windows or Mac. It runs full screen and needs no internet once downloaded.</p>
+    <div><span class="tag">Play offline</span><h2 id="dl-h">Download Vyomastra for your phone or computer</h2></div>
+    <p>The same game as in the browser, as an app for Android, Windows or Mac. It runs full screen and needs no internet once downloaded.</p>
   </div>
-  <div class="dl-grid">
+  <div class="dl-grid{' three' if AND_DL else ''}">
+    {download_card(AND_DL, "android", "Android", "Android 7 or newer, 64-bit phone or tablet", ICON_PHONE, [
+        "Tap <b>Download for Android</b>. If Chrome asks whether to keep the file, tap <b>Download anyway</b>.",
+        "Open the downloaded <b>Vyomastra</b> APK from your notifications or the Downloads folder.",
+        "If Android asks, allow <b>Install unknown apps</b> for your browser or file manager, then go back and tap <b>Install</b>.",
+        "Open <b>Vyomastra</b>. Sign in with Google from <b>Account</b> to bring your browser progress along."], "APK", "How to install")}
     {download_card(WIN_DL, "win", "Windows", "Windows 10 or 11, 64-bit", ICON_PC, [
         "Open the downloaded zip and drag the <b>Vyomastra</b> folder out, for example to your Desktop.",
         "Double-click <b>Vyomastra.exe</b>.",
@@ -411,7 +417,7 @@ DOWNLOAD_BOX = "" if not (WIN_DL or MAC_DL) else f"""
         "The first time, <b>right-click</b> (or Control-click) Vyomastra and choose <b>Open</b>, then <b>Open</b> again.",
         "If the Mac still refuses, open <b>System Settings &rsaquo; Privacy &amp; Security</b>, scroll down and click <b>Open Anyway</b>. Later it opens with a normal double-click."])}
   </div>
-  <ul class="dl-perks"><li>Works without internet</li><li>Progress saved on your computer</li><li>Sign in with email to share progress with the browser game</li><li>Keyboard, mouse or gamepad</li></ul>
+  <ul class="dl-perks"><li>Works without internet</li><li>Progress saved on the device</li><li>Sign in with Google or email to share progress with the browser game</li><li>Touch, keyboard, mouse or gamepad</li></ul>
 </section>
 """
 
@@ -486,7 +492,7 @@ game_body = f"""
 game_schema = [
     {"@type": ["VideoGame", "WebApplication"], "@id": SITE + "/vyomastra/#game", "name": "Vyomastra", "url": SITE + "/vyomastra/",
      "description": "Vyomastra is a free vertical space shooter that runs in the browser, with five weapons, boss fights, unlockable ships and a global leaderboard.",
-     "genre": ["Shoot 'em up", "Arcade"], "gamePlatform": ["Web browser", "Windows", "macOS"], "applicationCategory": "GameApplication", "operatingSystem": "Web browser, Windows 10 or 11, macOS 11 or newer",
+     "genre": ["Shoot 'em up", "Arcade"], "gamePlatform": ["Web browser", "Android", "Windows", "macOS"], "applicationCategory": "GameApplication", "operatingSystem": "Web browser, Android 7 or newer, Windows 10 or 11, macOS 11 or newer",
      "playMode": "SinglePlayer", "inLanguage": "en", "image": SITE + "/assets/vyomastra-og.jpg", "isAccessibleForFree": True,
      "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@id": ORG["@id"]}, "publisher": {"@id": ORG["@id"]}, "dateModified": TODAY},
     ORG,
@@ -499,7 +505,7 @@ game_schema = [
     "Play free games in your browser, or download them for Android, Windows and macOS. Made with the Godot engine by CodingCush. A free account saves your progress and posts your scores to the global leaderboard.",
     home_body, home_schema, PRELOAD))
 (OUT / "vyomastra" / "index.html").write_text(page("/vyomastra/", "Vyomastra: free space shooter to play in your browser",
-    "Vyomastra is a free browser space shooter with five weapons, boss fights, ships to unlock and a global leaderboard. Play in your browser or download it for Windows and macOS.",
+    "Vyomastra is a free browser space shooter with five weapons, boss fights, ships to unlock and a global leaderboard. Play in your browser or download it for Android, Windows and macOS.",
     game_body, game_schema, PRELOAD))
 
 PRIVACY_BODY = """<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Games</a> / Privacy policy</nav>
@@ -524,7 +530,7 @@ PRIVACY_BODY = """<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Games<
   </ul>
 
   <h2>Sign in with Google or Facebook</h2>
-  <p>If you choose "Continue with Google" or "Continue with Facebook", that company asks your permission and then gives us your <b>email address</b> and your <b>name</b>. We use the email to find or create your account and the name only to set your starting pilot name. We do not receive your password, friends list, photos or posts, and we never post anything on your behalf. Signing in with the same email by another method opens the same account.</p>
+  <p>If you choose "Continue with Google" or "Continue with Facebook", that company asks your permission and then gives us your <b>email address</b>, your <b>name</b> and your <b>profile picture</b>. We use the email to find or create your account. The name and a small copy of the picture fill in your game profile while it is still empty, and the picture shows next to your scores on the leaderboard; you can change or remove both in the game at any time. We do not receive your password, friends list, other photos or posts, and we never post anything on your behalf. Signing in with the same email by another method opens the same account.</p>
 
   <h2>Devbhoomi Drive: online rooms, travel log and updates</h2>
   <p>In Devbhoomi Drive's online rooms, the other players in your room see your name, character and vehicle, and where you are driving. Text chat and voice chat (only when you switch your microphone on) are passed live through our game server to the players in the same room; the server does not record or keep them. If you sign in, your travel log (places reached, best times, coins and items) is saved with your account. The downloaded app checks this site for a new version when it starts; that check sends no personal information.</p>
@@ -682,7 +688,7 @@ urls = ["/", "/devbhoomi-drive/", "/vyomastra/", "/privacy/", "/vyomastra-mini/"
     + "".join(f"  <url><loc>{SITE}{u}</loc><lastmod>{TODAY}</lastmod></url>\n" for u in urls) + "</urlset>\n")
 (OUT / "llms.txt").write_text(f"""# CodingCush Games
 
-> Free games that run in the web browser, made with the Godot 4 engine by CodingCush (codingcush.com). Playable in the browser with nothing to install, or downloadable for Windows and macOS (Devbhoomi Drive also for Android) to play offline. No real-money purchases. A free account saves progress online and posts scores to a global leaderboard.
+> Free games that run in the web browser, made with the Godot 4 engine by CodingCush (codingcush.com). Playable in the browser with nothing to install, or downloadable for Android, Windows and macOS to play offline. No real-money purchases. A free account saves progress online and posts scores to a global leaderboard.
 
 ## Games
 

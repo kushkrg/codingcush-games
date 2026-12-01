@@ -30,3 +30,14 @@ Nothing to set up: with no `api/config.php` the API keeps accounts, saves and sc
 ## Editing pages or adding a game
 
 Edit `_src/build_site.py`, then run `python3 _src/build_site.py`. It rewrites the pages in place.
+
+## Sign-in with Google or Facebook
+
+- From the apps (Android, Windows, Mac) the sign-in runs in the device's browser: `api/oauth.php?provider=…&pair=<code>`
+  ends on a "you are signed in" page and stores the session in `games_pairs` for ten minutes; the app collects it
+  with `action=pair_take`.
+- The provider's name and picture go to `games_users.social_name` / `social_photo` (and the leaderboard photo when
+  the player has none); `action=me` returns them and the game fills an empty profile.
+- Facebook is hidden from players while `FACEBOOK_PUBLIC` in `api/lib.php` is false. Meta only lets the app's own
+  admins sign in until the app is published (business verification + App Review in the Meta dashboard). Once
+  it is published, set it to true and push.

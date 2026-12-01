@@ -3,6 +3,9 @@
  * Sign in with Google or Facebook.
  *
  *   /api/oauth.php?provider=google&back=/vyomastra/play/   starts: sends the browser to the provider
+ *   /api/oauth.php?provider=google&pair=<hex>               the same from the Android, Windows or Mac app:
+ *                                                          the browser ends on a "signed in" page and the
+ *                                                          app collects the session with action=pair_take
  *   /api/oauth.php?code=...&state=...                      the provider sends the browser back here
  *
  * On return the server swaps the code for the player's email, finds or creates
@@ -29,13 +32,18 @@ const ENDPOINTS = [
     'facebook' => [
         'auth' => 'https://www.facebook.com/dialog/oauth',
         'token' => 'https://graph.facebook.com/oauth/access_token',
-        'user' => 'https://graph.facebook.com/me?fields=id,name,email',
+        'user' => 'https://graph.facebook.com/me?fields=id,name,email,picture.width(256).height(256)',
         'scope' => 'email,public_profile',
     ],
 ];
 
 header('Cache-Control: no-store');
 header('Referrer-Policy: no-referrer');
+
+// PAIR: the code of a sign-in started from the app ('' for the browser game).
+$memo = json_decode((string) ($_COOKIE[COOKIE] ?? ''), true);
+$pairWanted = isset($_GET['provider']) ? (string) ($_GET['pair'] ?? '') : (is_array($memo) ? (string) ($memo['q'] ?? '') : '');
+define('PAIR', preg_match('/^[a-f0-9]{32,64}$/', $pairWanted) ? $pairWanted : '');
 
 function safe_back(mixed $value): string
 {
@@ -53,7 +61,26 @@ function finish(string $back, array $fields): never
 
 function give_up(string $back, string $message): never
 {
+    if (PAIR !== '') {
+        app_page('Sign-in did not finish', $message . ' Go back to the game and try again.');
+    }
     finish($back, ['vy_error' => $message]);
+}
+
+/** The page the browser shows when the sign-in was started from the app. */
+function app_page(string $title, string $text): never
+{
+    setcookie(COOKIE, '', ['expires' => 1, 'path' => '/api/', 'httponly' => true, 'samesite' => 'Lax']);
+    header('Content-Type: text/html; charset=utf-8');
+    $t = htmlspecialchars($title, ENT_QUOTES);
+    $x = htmlspecialchars($text, ENT_QUOTES);
+    echo <<<HTML
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>$t · Vyomastra</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#07101f;color:#e8f2ff;font:17px/1.5 system-ui,sans-serif;text-align:center}
+main{max-width:420px;padding:32px}h1{font-size:26px;margin:0 0 10px;color:#73d9ff}p{color:#b8c7de;margin:0}</style></head>
+<body><main><h1>$t</h1><p>$x</p></main></body></html>
+HTML;
+    exit;
 }
 
 /** Small HTTPS client: GET, or POST when $post is given. Returns the decoded JSON or null. */
@@ -97,7 +124,7 @@ if (isset($_GET['provider'])) {
         give_up($back, 'That sign-in is not switched on yet.');
     }
     $state = bin2hex(random_bytes(16));
-    setcookie(COOKIE, json_encode(['p' => $name, 's' => $state, 'b' => $back]), [
+    setcookie(COOKIE, json_encode(['p' => $name, 's' => $state, 'b' => $back, 'q' => PAIR]), [
         'expires' => time() + 600, 'path' => '/api/', 'secure' => $secure, 'httponly' => true, 'samesite' => 'Lax',
     ]);
     $ends = array_merge(ENDPOINTS[$name], $providers[$name]['endpoints'] ?? []);
@@ -113,7 +140,6 @@ if (isset($_GET['provider'])) {
 }
 
 // ---- step 2: back from the provider
-$memo = json_decode((string) ($_COOKIE[COOKIE] ?? ''), true);
 $back = safe_back(is_array($memo) ? ($memo['b'] ?? '') : '');
 $name = is_array($memo) ? (string) ($memo['p'] ?? '') : '';
 if (!is_array($memo) || !isset($providers[$name]) || !hash_equals((string) ($memo['s'] ?? ''), (string) ($_GET['state'] ?? ''))) {
@@ -142,6 +168,15 @@ if ($name === 'google' && ($person['email_verified'] ?? false) !== true && ($per
     give_up($back, 'That Google email address is not verified.');
 }
 
+// The name and picture the provider shares fill in an empty game profile (see action=me).
+$socialName = substr(trim((string) ($person['name'] ?? '')), 0, 80);
+$pictureUrl = '';
+if ($name === 'google' && is_string($person['picture'] ?? null)) {
+    $pictureUrl = preg_replace('/=s\d+(-c)?$/', '=s256-c', (string) $person['picture']) ?? '';
+} elseif ($name === 'facebook' && is_array($person['picture']['data'] ?? null) && empty($person['picture']['data']['is_silhouette'])) {
+    $pictureUrl = (string) ($person['picture']['data']['url'] ?? '');
+}
+
 $db = open_database();
 $query = $db->prepare('SELECT id FROM games_users WHERE email = ?');
 $query->execute([$email]);
@@ -158,4 +193,19 @@ if ($user) {
     $userId = create_user($db, $email, password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT), (string) ($person['name'] ?? ''), $name);
     count_event($db, 'vyomastra', 'login', 0, $name . '_new');
 }
-finish($back, ['vy_token' => start_session($db, $userId), 'vy_email' => $email]);
+$photo = $pictureUrl !== '' ? photo_from_url($pictureUrl) : '';
+$db->prepare('UPDATE games_users SET social_name = ?' . ($photo !== '' ? ', social_photo = ?' : '') . ' WHERE id = ?')
+    ->execute($photo !== '' ? [$socialName, $photo, $userId] : [$socialName, $userId]);
+if ($photo !== '') {
+    // The leaderboard shows it too, until the player sets a photo of their own in the game.
+    $db->prepare("UPDATE games_users SET photo = ? WHERE id = ? AND (photo IS NULL OR photo = '')")->execute([$photo, $userId]);
+}
+
+$session = start_session($db, $userId);
+if (PAIR !== '') {
+    $db->prepare('DELETE FROM games_pairs WHERE pair_hash = ? OR expires_at < ?')->execute([hash('sha256', PAIR), time()]);
+    $db->prepare('INSERT INTO games_pairs (pair_hash, token, email, expires_at) VALUES (?, ?, ?, ?)')
+        ->execute([hash('sha256', PAIR), $session, $email, time() + 600]);
+    app_page('You are signed in', 'Go back to Vyomastra: it picks up your account by itself in a moment. You can close this page.');
+}
+finish($back, ['vy_token' => $session, 'vy_email' => $email]);

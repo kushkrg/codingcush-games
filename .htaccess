@@ -22,6 +22,7 @@ Options -Indexes
 AddType application/wasm .wasm
 AddType application/manifest+json .webmanifest
 AddType image/webp .webp
+AddType application/vnd.android.package-archive .apk
 AddType text/plain .txt
 AddType application/manifest+json .webmanifest
 
@@ -38,7 +39,7 @@ AddType application/manifest+json .webmanifest
     Header set Cache-Control "public, max-age=2592000"
   </FilesMatch>
   # Desktop downloads carry the version in their name, so a new version is a new file.
-  <FilesMatch "\.zip$">
+  <FilesMatch "\.(zip|apk)$">
     Header set Cache-Control "public, max-age=2592000"
     Header set Content-Disposition "attachment"
   </FilesMatch>

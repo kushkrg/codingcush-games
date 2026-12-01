@@ -26,6 +26,7 @@ const GAMES = [
     ],
 ];
 const RUN_HOURS = 6;             // a run token is good for this long
+const FACEBOOK_PUBLIC = false;  // switch on once Meta has published the Facebook app (see README)
 const BACKUP_KEEP = 14;          // daily database copies kept
 // Counters kept per day. 'login' is counted by the server itself (detail: google, facebook,
 // email, plus _new for a new account); the rest are sent by the game and the website.
@@ -132,7 +133,9 @@ function add_later_tables(PDO $db): void
     $db->exec('CREATE TABLE IF NOT EXISTS games_events (day CHAR(10) NOT NULL, game VARCHAR(32) NOT NULL, name VARCHAR(32) NOT NULL, level INTEGER NOT NULL, detail VARCHAR(16) NOT NULL, total INTEGER NOT NULL, PRIMARY KEY (day, game, name, level, detail))');
     $db->exec('CREATE TABLE IF NOT EXISTS games_errors (day CHAR(10) NOT NULL, hash CHAR(40) NOT NULL, message TEXT NOT NULL, place VARCHAR(160) NOT NULL, version VARCHAR(16) NOT NULL, total INTEGER NOT NULL, last_at INTEGER NOT NULL, PRIMARY KEY (day, hash))');
     $db->exec('CREATE TABLE IF NOT EXISTS games_settings (name VARCHAR(64) NOT NULL PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)');
-    foreach (['banned INTEGER NOT NULL DEFAULT 0', "signup_via VARCHAR(16) NOT NULL DEFAULT ''", 'last_seen INTEGER NOT NULL DEFAULT 0'] as $column) {
+    // Sign-ins that finish in a browser for the Android, Windows and Mac apps: the app polls for its token.
+    $db->exec('CREATE TABLE IF NOT EXISTS games_pairs (pair_hash CHAR(64) NOT NULL PRIMARY KEY, token CHAR(64) NOT NULL, email VARCHAR(190) NOT NULL, expires_at INTEGER NOT NULL)');
+    foreach (['banned INTEGER NOT NULL DEFAULT 0', "signup_via VARCHAR(16) NOT NULL DEFAULT ''", 'last_seen INTEGER NOT NULL DEFAULT 0', "social_name VARCHAR(80) NOT NULL DEFAULT ''", 'social_photo TEXT'] as $column) {
         $name = strtok($column, ' ');
         try {
             $db->query("SELECT $name FROM games_users LIMIT 1");
@@ -333,6 +336,50 @@ function store_photo(PDO $db, int $userId, mixed $photo): void
         }
     }
     $db->prepare('UPDATE games_users SET photo = ? WHERE id = ?')->execute([$clean, $userId]);
+}
+
+/**
+ * The small square profile photo (base64 JPEG, 128 x 128) made from a Google or Facebook
+ * picture address, or '' when it cannot be fetched or the server has no image library.
+ */
+function photo_from_url(string $url): string
+{
+    if (!preg_match('#^https://#', $url) || !function_exists('imagecreatefromstring')) {
+        return '';
+    }
+    $curl = curl_init($url);
+    curl_setopt_array($curl, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 8, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3]);
+    $raw = curl_exec($curl);
+    curl_close($curl);
+    if (!is_string($raw) || $raw === '' || strlen($raw) > 3_000_000) {
+        return '';
+    }
+    $source = @imagecreatefromstring($raw);
+    if ($source === false) {
+        return '';
+    }
+    $side = min(imagesx($source), imagesy($source));
+    $square = imagecreatetruecolor(128, 128);
+    imagecopyresampled($square, $source, 0, 0, (int) ((imagesx($source) - $side) / 2), (int) ((imagesy($source) - $side) / 2), 128, 128, $side, $side);
+    ob_start();
+    imagejpeg($square, null, 84);
+    $jpeg = (string) ob_get_clean();
+    $encoded = base64_encode($jpeg);
+    return strlen($encoded) <= 40000 ? $encoded : '';
+}
+
+/** A first name the game can show (letters only, at most 12): "Lavkush Kumar" gives "LAVKUSH". */
+function short_name(string $full): string
+{
+    $full = trim($full);
+    $clean = clean_name($full);
+    if (strlen(preg_replace('/[^A-Za-z]/', '', $full) ?? '') === 0) {
+        return 'PILOT';
+    }
+    if (strlen(strtoupper(trim($full))) > 12) {
+        $clean = clean_name(strtok($full, ' ') ?: $full);
+    }
+    return $clean;
 }
 
 function add_usernames(PDO $db): void

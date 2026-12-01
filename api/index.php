@@ -178,10 +178,28 @@ switch ($action) {
 
     case 'me':
         $userId = require_user($db);
-        $query = $db->prepare('SELECT email, username, created_at FROM games_users WHERE id = ?');
+        $query = $db->prepare('SELECT email, username, created_at, social_name, social_photo FROM games_users WHERE id = ?');
         $query->execute([$userId]);
         $row = $query->fetch();
-        reply(200, ['email' => $row['email'], 'username' => (string) $row['username'], 'joined_at' => (int) $row['created_at'], 'admin' => is_admin((string) $row['username'])]);
+        // social_*: the name and picture from Google or Facebook, which fill an empty game profile.
+        reply(200, ['email' => $row['email'], 'username' => (string) $row['username'], 'joined_at' => (int) $row['created_at'], 'admin' => is_admin((string) $row['username']),
+            'social_name' => (string) $row['social_name'], 'social_photo' => (string) ($row['social_photo'] ?? '')]);
+
+    case 'pair_take':
+        // The app asks, every few seconds, whether its sign-in in the browser has finished.
+        $pair = (string) ($_GET['pair'] ?? '');
+        if (!preg_match('/^[a-f0-9]{32,64}$/', $pair)) {
+            fail(400, 'Bad sign-in code.');
+        }
+        $db->prepare('DELETE FROM games_pairs WHERE expires_at < ?')->execute([time()]);
+        $query = $db->prepare('SELECT token, email FROM games_pairs WHERE pair_hash = ?');
+        $query->execute([hash('sha256', $pair)]);
+        $found = $query->fetch();
+        if (!$found) {
+            reply(202, ['waiting' => true]);
+        }
+        $db->prepare('DELETE FROM games_pairs WHERE pair_hash = ?')->execute([hash('sha256', $pair)]);
+        reply(200, ['token' => (string) $found['token'], 'email' => (string) $found['email']]);
 
     case 'username_set':
         $userId = require_user($db);
@@ -442,7 +460,9 @@ switch ($action) {
 
     case 'providers':
         $on = social_providers();
-        reply(200, ['google' => isset($on['google']), 'facebook' => isset($on['facebook'])]);
+        // Facebook stays hidden until Meta publishes the app (business verification and App Review):
+        // until then only the app's own admins could get through.
+        reply(200, ['google' => isset($on['google']), 'facebook' => isset($on['facebook']) && FACEBOOK_PUBLIC]);
 
     default:
         fail(404, 'Unknown action.');
