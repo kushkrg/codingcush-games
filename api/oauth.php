@@ -125,7 +125,7 @@ if (isset($_GET['provider'])) {
     }
     $state = bin2hex(random_bytes(16));
     setcookie(COOKIE, json_encode(['p' => $name, 's' => $state, 'b' => $back, 'q' => PAIR]), [
-        'expires' => time() + 600, 'path' => '/api/', 'secure' => $secure, 'httponly' => true, 'samesite' => 'Lax',
+        'expires' => now() + 600, 'path' => '/api/', 'secure' => $secure, 'httponly' => true, 'samesite' => 'Lax',
     ]);
     $ends = array_merge(ENDPOINTS[$name], $providers[$name]['endpoints'] ?? []);
     $query = http_build_query([
@@ -203,9 +203,9 @@ if ($photo !== '') {
 
 $session = start_session($db, $userId);
 if (PAIR !== '') {
-    $db->prepare('DELETE FROM games_pairs WHERE pair_hash = ? OR expires_at < ?')->execute([hash('sha256', PAIR), time()]);
+    $db->prepare('DELETE FROM games_pairs WHERE pair_hash = ? OR expires_at < ?')->execute([hash('sha256', PAIR), now()]);
     $db->prepare('INSERT INTO games_pairs (pair_hash, token, email, expires_at) VALUES (?, ?, ?, ?)')
-        ->execute([hash('sha256', PAIR), $session, $email, time() + 600]);
+        ->execute([hash('sha256', PAIR), $session, $email, now() + 600]);
     app_page('You are signed in', 'Go back to Vyomastra: it picks up your account by itself in a moment. You can close this page.');
 }
 finish($back, ['vy_token' => $session, 'vy_email' => $email]);

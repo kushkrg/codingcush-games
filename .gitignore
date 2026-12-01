@@ -2,3 +2,4 @@
 api/config.php
 api/data/
 __pycache__/
+.test-clock

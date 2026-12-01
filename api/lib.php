@@ -134,8 +134,7 @@ function add_later_tables(PDO $db): void
     $db->exec('CREATE TABLE IF NOT EXISTS games_errors (day CHAR(10) NOT NULL, hash CHAR(40) NOT NULL, message TEXT NOT NULL, place VARCHAR(160) NOT NULL, version VARCHAR(16) NOT NULL, total INTEGER NOT NULL, last_at INTEGER NOT NULL, PRIMARY KEY (day, hash))');
     $db->exec('CREATE TABLE IF NOT EXISTS games_settings (name VARCHAR(64) NOT NULL PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)');
     // One wallet per player for every CodingCush game (coins and diamonds), and every change to it.
-    $db->exec('CREATE TABLE IF NOT EXISTS games_wallets (user_id INTEGER NOT NULL PRIMARY KEY, coins INTEGER NOT NULL DEFAULT 0, diamonds INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)');
-    $db->exec('CREATE TABLE IF NOT EXISTS games_wallet_ops (user_id INTEGER NOT NULL, op_id CHAR(32) NOT NULL, game VARCHAR(32) NOT NULL, coins INTEGER NOT NULL, diamonds INTEGER NOT NULL, reason VARCHAR(24) NOT NULL, made_at INTEGER NOT NULL, applied INTEGER NOT NULL DEFAULT 1, PRIMARY KEY (user_id, op_id))');
+    wallet_tables($db);
     // Sign-ins that finish in a browser for the Android, Windows and Mac apps: the app polls for its token.
     $db->exec('CREATE TABLE IF NOT EXISTS games_pairs (pair_hash CHAR(64) NOT NULL PRIMARY KEY, token CHAR(64) NOT NULL, email VARCHAR(190) NOT NULL, expires_at INTEGER NOT NULL)');
     foreach (['banned INTEGER NOT NULL DEFAULT 0', "signup_via VARCHAR(16) NOT NULL DEFAULT ''", 'last_seen INTEGER NOT NULL DEFAULT 0', "social_name VARCHAR(80) NOT NULL DEFAULT ''", 'social_photo TEXT'] as $column) {
@@ -185,7 +184,7 @@ function game_settings(string $game): array
 {
     $all = settings();
     $mine = $all['game.' . $game] ?? SETTING_DEFAULTS['game.vyomastra'];
-    if ((int) $mine['boost_until'] > 0 && (int) $mine['boost_until'] < time()) {
+    if ((int) $mine['boost_until'] > 0 && (int) $mine['boost_until'] < now()) {
         $mine['coin_boost'] = 1.0;
     }
     return $mine;
@@ -194,7 +193,7 @@ function game_settings(string $game): array
 /** Marks a player as seen now; at most one write an hour per player. */
 function note_seen(PDO $db, int $userId): void
 {
-    $db->prepare('UPDATE games_users SET last_seen = ? WHERE id = ? AND last_seen < ?')->execute([time(), $userId, time() - 3600]);
+    $db->prepare('UPDATE games_users SET last_seen = ? WHERE id = ? AND last_seen < ?')->execute([now(), $userId, now() - 3600]);
 }
 
 /**
@@ -206,7 +205,7 @@ function maybe_backup(PDO $db, string $folder): void
 {
     $backups = $folder . '/backups';
     $marker = $backups . '/last-backup.txt';
-    if (is_file($marker) && time() - (int) filemtime($marker) < 86400) {
+    if (is_file($marker) && now() - (int) filemtime($marker) < 86400) {
         return;
     }
     if (!is_dir($backups) && !@mkdir($backups, 0700, true)) {
@@ -291,7 +290,7 @@ function count_error(PDO $db, string $message, string $place, string $version): 
     $day = gmdate('Y-m-d');
     $hash = sha1($message . '|' . $place);
     $bump = $db->prepare('UPDATE games_errors SET total = total + 1, last_at = ? WHERE day = ? AND hash = ?');
-    $bump->execute([time(), $day, $hash]);
+    $bump->execute([now(), $day, $hash]);
     if ($bump->rowCount() > 0) {
         return;
     }
@@ -302,9 +301,9 @@ function count_error(PDO $db, string $message, string $place, string $version): 
     }
     try {
         $db->prepare('INSERT INTO games_errors (day, hash, message, place, version, total, last_at) VALUES (?, ?, ?, ?, ?, 1, ?)')
-            ->execute([$day, $hash, $message, $place, $version, time()]);
+            ->execute([$day, $hash, $message, $place, $version, now()]);
     } catch (PDOException $race) {
-        $bump->execute([time(), $day, $hash]);
+        $bump->execute([now(), $day, $hash]);
     }
 }
 
@@ -343,12 +342,129 @@ function store_photo(PDO $db, int $userId, mixed $photo): void
 
 // ---- the shared wallet ------------------------------------------------------------------
 // Coins and diamonds belong to the player, not to a game: earned in Vyomastra, spent in
-// Devbhoomi Drive, and so on. Games send changes ("ops") with an id they make up; an id
-// is applied once, so a retry after a lost reply never counts twice. Earning is capped per
-// op and per day (nothing here is bought with money, but a capped wallet keeps a cheat
-// small); spending is refused when the balance does not cover it.
-const WALLET_OP_MAX = ['coins' => 20000, 'diamonds' => 200];       // one op (a run, a medal, a guest's savings)
-const WALLET_DAY_MAX = ['coins' => 150000, 'diamonds' => 1000];    // all earning in one day
+// Devbhoomi Drive, and so on. The games are played on the player's own device, so the
+// server cannot see a coin being picked up: it trusts nothing a game says beyond what that
+// game could really pay in the time it was really played. Every change is an "op" with an
+// id the game makes up (applied once, so a retry never pays twice) and:
+//   - a SPEND (amounts <= 0) needs only the balance to cover it;
+//   - an EARNING must say where it came from, and is checked against that game's rules in
+//     WALLET_RULES:
+//       earn  the token of a play session the server opened (run_start / play_start): the
+//             session pays at most `rate` coins a second since it opened (x the admin's coin
+//             boost and the game's own multiplier) plus `burst`, at most `level_coins` for a
+//             mission, and diamonds only after `diamond_after` seconds, up to `run_diamonds`;
+//             all sessions of a player together are held to the same rate over 10 minutes;
+//       key   a one-time reward ("medal:hunter", "clear:3", "place:Bhowali", "daily:20543"),
+//             paid once per account at most the amount the rules give that kind;
+//       guest a guest's savings joining the account, once, up to `guest`;
+//       none  played with no connection: up to `offline_day` a day;
+//     and every earning together is held to `day` a day per game.
+// A game with no row in WALLET_RULES can spend but never earn: a new game must add its row.
+// Nothing here is bought with money; the limits keep a modified game from printing coins.
+const WALLET_RULES = [
+    'vyomastra' => [
+        // Coins each mission drops at Normal (tests/soak.gd in the game prints them), rounded up.
+        'level_coins' => [1 => 950, 2 => 1050, 3 => 1800, 4 => 1700, 5 => 2600, 6 => 2450, 7 => 2600, 8 => 2450],
+        'rate' => 30.0, 'burst' => 400, 'multiplier' => 1.5, 'boost' => true,   // Hard pays 1.5 x
+        'run_diamonds' => 14, 'diamond_after' => 40,
+        'once' => [
+            'clear' => ['diamonds' => 5, 'ids' => [1, 2, 3, 4, 5, 6, 7, 8]],
+            'medal' => ['diamonds' => [
+                'first_blood' => 2, 'hunter' => 5, 'ace' => 10, 'cadet' => 2, 'veteran' => 5, 'boss_breaker' => 3,
+                'storm_rider' => 6, 'war_ender' => 15, 'rescuer' => 4, 'star_pilot' => 4, 'constellation' => 8,
+                'high_roller' => 5, 'fleet_owner' => 3, 'show_off' => 5,
+            ]],
+        ],
+        'offline_day' => ['coins' => 1500, 'diamonds' => 0],
+        'guest' => ['coins' => 6000, 'diamonds' => 25],
+        'day' => ['coins' => 120000, 'diamonds' => 250],
+    ],
+    'devbhoomi' => [
+        // Taxi fares (about 260 at most, a ride of minutes), 300 for a climb of 10 minutes or more.
+        'level_coins' => null,
+        'rate' => 3.0, 'burst' => 500, 'multiplier' => 1.0, 'boost' => false,
+        'run_diamonds' => 0, 'diamond_after' => 0,
+        'once' => [
+            'place' => ['coins' => 50, 'max_keys' => 80],   // first visit to a named place
+            'daily' => ['coins' => 150, 'day' => true],     // the daily bonus, its day number
+        ],
+        'offline_day' => ['coins' => 500, 'diamonds' => 0],
+        'guest' => ['coins' => 2000, 'diamonds' => 0],
+        'day' => ['coins' => 25000, 'diamonds' => 0],
+    ],
+];
+const WALLET_OP_MAX = ['coins' => 20000, 'diamonds' => 200];   // any one op, either way
+const WALLET_SESSION_HOURS = 12;
+const WALLET_CALLS_PER_MINUTE = 40;
+// The wallet is made from what an account's saves held before it existed. Saves written
+// after this moment (2026-12-01 13:00 UTC) are not counted: from then on a save is only a
+// save, and money comes in through ops alone (else a made-up save would print coins).
+const WALLET_SEED_BEFORE = 1796130000;
+const WALLET_SEED_MAX = ['vyomastra' => ['coins' => 300000, 'diamonds' => 3000], 'devbhoomi' => ['coins' => 200000, 'diamonds' => 0]];
+
+/** The time; the PHP built-in server (tests only, never the live site) may move it forward. */
+function now(): int
+{
+    $shift = PHP_SAPI === 'cli-server' ? (int) (getenv('GAMES_TEST_CLOCK_SHIFT') ?: 0) : 0;
+    if (PHP_SAPI === 'cli-server' && is_file(__DIR__ . '/../.test-clock')) {
+        $shift = (int) file_get_contents(__DIR__ . '/../.test-clock');
+    }
+    return time() + $shift;
+}
+
+function wallet_tables(PDO $db): void
+{
+    $db->exec('CREATE TABLE IF NOT EXISTS games_wallets (user_id INTEGER NOT NULL PRIMARY KEY, coins INTEGER NOT NULL DEFAULT 0, diamonds INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)');
+    $db->exec('CREATE TABLE IF NOT EXISTS games_wallet_ops (user_id INTEGER NOT NULL, op_id CHAR(32) NOT NULL, game VARCHAR(32) NOT NULL, coins INTEGER NOT NULL, diamonds INTEGER NOT NULL, reason VARCHAR(24) NOT NULL, made_at INTEGER NOT NULL, applied INTEGER NOT NULL DEFAULT 1, PRIMARY KEY (user_id, op_id))');
+    $db->exec('CREATE TABLE IF NOT EXISTS games_wallet_once (user_id INTEGER NOT NULL, game VARCHAR(32) NOT NULL, once_key VARCHAR(80) NOT NULL, made_at INTEGER NOT NULL, PRIMARY KEY (user_id, game, once_key))');
+    $db->exec('CREATE TABLE IF NOT EXISTS games_earn (token_hash CHAR(64) NOT NULL PRIMARY KEY, user_id INTEGER NOT NULL, game VARCHAR(32) NOT NULL, level INTEGER NOT NULL, started_at INTEGER NOT NULL, coins INTEGER NOT NULL DEFAULT 0, diamonds INTEGER NOT NULL DEFAULT 0)');
+    $db->exec('CREATE TABLE IF NOT EXISTS games_rate (user_id INTEGER NOT NULL, slot INTEGER NOT NULL, total INTEGER NOT NULL, PRIMARY KEY (user_id, slot))');
+    try {
+        $db->query('SELECT kind FROM games_wallet_ops LIMIT 1');
+    } catch (PDOException $missing) {
+        // what an op was: spend, earn, key, guest, offline or seed (the limits sum by it)
+        $db->exec("ALTER TABLE games_wallet_ops ADD COLUMN kind VARCHAR(8) NOT NULL DEFAULT ''");
+    }
+}
+
+/** Opens a play session that may pay coins (run_start, play_start). Returns its token. */
+function earn_session(PDO $db, int $userId, string $game, int $level): string
+{
+    $db->prepare('DELETE FROM games_earn WHERE started_at < ?')->execute([now() - WALLET_SESSION_HOURS * 3600]);
+    // a player has at most a few sessions open per game; the oldest go
+    $old = $db->prepare('SELECT token_hash FROM games_earn WHERE user_id = ? AND game = ? ORDER BY started_at DESC');
+    $old->execute([$userId, $game]);
+    foreach (array_slice($old->fetchAll(PDO::FETCH_COLUMN), 3) as $hash) {
+        $db->prepare('DELETE FROM games_earn WHERE token_hash = ?')->execute([$hash]);
+    }
+    $token = bin2hex(random_bytes(32));
+    $db->prepare('INSERT INTO games_earn (token_hash, user_id, game, level, started_at) VALUES (?, ?, ?, ?, ?)')
+        ->execute([hash('sha256', $token), $userId, $game, $level, now()]);
+    return $token;
+}
+
+/** False when this player has already made `limit` wallet calls this minute. */
+function wallet_rate_ok(PDO $db, int $userId): bool
+{
+    $slot = intdiv(now(), 60);
+    $db->prepare('DELETE FROM games_rate WHERE slot < ?')->execute([$slot - 5]);
+    $query = $db->prepare('SELECT total FROM games_rate WHERE user_id = ? AND slot = ?');
+    $query->execute([$userId, $slot]);
+    $total = $query->fetchColumn();
+    if ($total === false) {
+        try {
+            $db->prepare('INSERT INTO games_rate (user_id, slot, total) VALUES (?, ?, 1)')->execute([$userId, $slot]);
+        } catch (PDOException $race) {
+            $db->prepare('UPDATE games_rate SET total = total + 1 WHERE user_id = ? AND slot = ?')->execute([$userId, $slot]);
+        }
+        return true;
+    }
+    if ((int) $total >= WALLET_CALLS_PER_MINUTE) {
+        return false;
+    }
+    $db->prepare('UPDATE games_rate SET total = total + 1 WHERE user_id = ? AND slot = ?')->execute([$userId, $slot]);
+    return true;
+}
 
 /** The player's wallet, made on first use from what their games had saved before it existed. */
 function wallet_row(PDO $db, int $userId): array
@@ -361,92 +477,284 @@ function wallet_row(PDO $db, int $userId): array
     }
     $coins = 0;
     $diamonds = 0;
-    $saves = $db->prepare('SELECT game, data FROM games_saves WHERE user_id = ?');
-    $saves->execute([$userId]);
+    $saves = $db->prepare('SELECT game, data FROM games_saves WHERE user_id = ? AND updated_at < ?');
+    $saves->execute([$userId, WALLET_SEED_BEFORE]);
     foreach ($saves->fetchAll() as $save) {
         $data = json_decode((string) $save['data'], true);
         if (!is_array($data)) {
             continue;
         }
-        if ($save['game'] === 'vyomastra') {
-            $coins += max(0, (int) ($data['coins'] ?? 0));
-            $diamonds += max(0, (int) ($data['diamonds'] ?? 0));
-        } elseif ($save['game'] === 'devbhoomi' && is_array($data['journey']['wallet'] ?? null)) {
+        $game = (string) $save['game'];
+        $c = 0;
+        $d = 0;
+        if ($game === 'vyomastra') {
+            $c = is_int($data['coins'] ?? null) ? $data['coins'] : 0;
+            $d = is_int($data['diamonds'] ?? null) ? $data['diamonds'] : 0;
+        } elseif ($game === 'devbhoomi' && is_array($data['journey']['wallet'] ?? null)) {
             // Devbhoomi Drive's travel log: coins earned minus what its shop items and fees took
             $w = $data['journey']['wallet'];
-            $owned = is_array($w['owned'] ?? null) ? array_sum(array_map('intval', $w['owned'])) : 0;
-            $coins += max(0, (int) ($w['earned'] ?? 0) - $owned - (int) ($w['spent'] ?? 0));
+            $owned = 0;
+            foreach (is_array($w['owned'] ?? null) ? $w['owned'] : [] as $price) {
+                $owned += is_int($price) ? max(0, $price) : 0;
+            }
+            $earned = is_int($w['earned'] ?? null) ? $w['earned'] : 0;
+            $spent = is_int($w['spent'] ?? null) ? $w['spent'] : 0;
+            $c = $earned - $owned - max(0, $spent);
         }
+        $cap = WALLET_SEED_MAX[$game] ?? ['coins' => 0, 'diamonds' => 0];
+        $coins += max(0, min($c, $cap['coins']));
+        $diamonds += max(0, min($d, $cap['diamonds']));
     }
-    $coins = min($coins, 100000000);
-    $diamonds = min($diamonds, 1000000);
     try {
-        $db->prepare('INSERT INTO games_wallets (user_id, coins, diamonds, updated_at) VALUES (?, ?, ?, ?)')->execute([$userId, $coins, $diamonds, time()]);
-        $db->prepare('INSERT INTO games_wallet_ops (op_id, user_id, game, coins, diamonds, reason, made_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-            ->execute([substr(hash('sha256', 'seed' . $userId), 0, 32), $userId, 'site', $coins, $diamonds, 'seed', time()]);
+        $db->prepare('INSERT INTO games_wallets (user_id, coins, diamonds, updated_at) VALUES (?, ?, ?, ?)')->execute([$userId, $coins, $diamonds, now()]);
+        $db->prepare('INSERT INTO games_wallet_ops (op_id, user_id, game, coins, diamonds, reason, made_at, applied, kind) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)')
+            ->execute([substr(hash('sha256', 'seed' . $userId), 0, 32), $userId, 'site', $coins, $diamonds, 'seed', now(), 'seed']);
     } catch (PDOException $race) {
-        return wallet_row($db, $userId);   // made by a request running at the same moment
+        // made by a request running at the same moment: read that one
+        $query->execute([$userId]);
+        $row = $query->fetch();
+        return ['coins' => (int) $row['coins'], 'diamonds' => (int) $row['diamonds']];
     }
     return ['coins' => $coins, 'diamonds' => $diamonds];
 }
 
+/** The admin's coin boost for a game now (1 when none or the game has no boost). */
+function wallet_boost(string $game): float
+{
+    $rules = WALLET_RULES[$game] ?? null;
+    if (!$rules || !$rules['boost']) {
+        return 1.0;
+    }
+    $live = settings()['game.' . $game] ?? [];
+    $until = (int) ($live['boost_until'] ?? 0);
+    if ($until > 0 && $until < now()) {
+        return 1.0;
+    }
+    return max(1.0, min(5.0, (float) ($live['coin_boost'] ?? 1.0)));
+}
+
+/** Sum of applied earnings of one kind since a moment (coins, diamonds). */
+function wallet_earned(PDO $db, int $userId, string $game, array $kinds, int $since): array
+{
+    $marks = implode(',', array_fill(0, count($kinds), '?'));
+    $query = $db->prepare("SELECT COALESCE(SUM(CASE WHEN coins > 0 THEN coins ELSE 0 END), 0) AS c, COALESCE(SUM(CASE WHEN diamonds > 0 THEN diamonds ELSE 0 END), 0) AS d FROM games_wallet_ops WHERE user_id = ? AND game = ? AND applied = 1 AND made_at >= ? AND kind IN ($marks)");
+    $query->execute(array_merge([$userId, $game, $since], $kinds));
+    $row = $query->fetch();
+    return ['coins' => (int) $row['c'], 'diamonds' => (int) $row['d']];
+}
+
 /**
- * Applies a game's ops in order. Returns the balance and which op ids were applied or
- * refused; an id seen before is reported again as it went the first time.
+ * Checks one earning op against the game's rules. Returns [kind, ''] when it may be paid,
+ * or ['', why] when not. Ops earlier in the same call are already in games_wallet_ops (the
+ * same transaction), so the sums below count them too.
+ */
+function wallet_check_earning(PDO $db, int $userId, string $game, array $op, array $change): array
+{
+    $rules = WALLET_RULES[$game] ?? null;
+    if ($rules === null) {
+        return ['', 'this game cannot pay'];
+    }
+    $now = now();
+    $mult = $rules['multiplier'] * wallet_boost($game);
+    $kind = '';
+    $then = null;   // what to write once every check has passed
+    if (($op['reason'] ?? '') === 'guest') {
+        $kind = 'guest';
+        $had = wallet_earned($db, $userId, $game, ['guest'], 0);
+        foreach (['coins', 'diamonds'] as $k) {
+            if ($had[$k] + $change[$k] > $rules['guest'][$k]) {
+                return ['', 'over the guest allowance'];
+            }
+        }
+    } elseif (isset($op['key'])) {
+        $kind = 'key';
+        $key = $op['key'];
+        if (!is_string($key) || !preg_match('/^([a-z]+):([\p{L}\p{N} ._()\'-]{1,60})$/u', $key, $part)) {
+            return ['', 'bad key'];
+        }
+        $rule = $rules['once'][$part[1]] ?? null;
+        if ($rule === null) {
+            return ['', 'unknown reward'];
+        }
+        $id = $part[2];
+        if (isset($rule['ids']) && !in_array((int) $id, $rule['ids'], true)) {
+            return ['', 'unknown reward'];
+        }
+        if (isset($rule['day']) && (!ctype_digit($id) || abs((int) $id - intdiv($now, 86400)) > 1)) {
+            return ['', 'not today'];
+        }
+        $most = ['coins' => (int) ($rule['coins'] ?? 0), 'diamonds' => 0];
+        if (isset($rule['diamonds'])) {
+            $most['diamonds'] = is_array($rule['diamonds']) ? (int) ($rule['diamonds'][$id] ?? -1) : (int) $rule['diamonds'];
+            if ($most['diamonds'] < 0) {
+                return ['', 'unknown reward'];
+            }
+        }
+        if ($change['coins'] > $most['coins'] || $change['diamonds'] > $most['diamonds']) {
+            return ['', 'more than the reward'];
+        }
+        if (isset($rule['max_keys'])) {
+            $count = $db->prepare('SELECT COUNT(*) FROM games_wallet_once WHERE user_id = ? AND game = ? AND once_key LIKE ?');
+            $count->execute([$userId, $game, $part[1] . ':%']);
+            if ((int) $count->fetchColumn() >= $rule['max_keys']) {
+                return ['', 'too many rewards of this kind'];
+            }
+        }
+        $taken = $db->prepare('SELECT 1 FROM games_wallet_once WHERE user_id = ? AND game = ? AND once_key = ?');
+        $taken->execute([$userId, $game, $key]);
+        if ($taken->fetchColumn()) {
+            return ['', 'already paid'];
+        }
+        $then = function () use ($db, $userId, $game, $key, $now): void {
+            $db->prepare('INSERT INTO games_wallet_once (user_id, game, once_key, made_at) VALUES (?, ?, ?, ?)')->execute([$userId, $game, $key, $now]);
+        };
+    } elseif (isset($op['earn'])) {
+        $kind = 'earn';
+        $token = $op['earn'];
+        if (!is_string($token) || !preg_match('/^[a-f0-9]{64}$/', $token)) {
+            return ['', 'bad session'];
+        }
+        $query = $db->prepare('SELECT token_hash, level, started_at, coins, diamonds FROM games_earn WHERE token_hash = ? AND user_id = ? AND game = ?');
+        $query->execute([hash('sha256', $token), $userId, $game]);
+        $session = $query->fetch();
+        if (!$session || (int) $session['started_at'] < $now - WALLET_SESSION_HOURS * 3600) {
+            return ['', 'no such session'];
+        }
+        $seconds = max(0, $now - (int) $session['started_at']);
+        $coins = (int) $session['coins'] + $change['coins'];
+        $diamonds = (int) $session['diamonds'] + $change['diamonds'];
+        $most = $rules['rate'] * $mult * $seconds + $rules['burst'];
+        $level = (int) $session['level'];
+        if ($rules['level_coins'] !== null) {
+            $most = min($most, ($rules['level_coins'][$level] ?? 0) * $mult * 1.8);   // a slow run meets more enemies
+        }
+        if ($coins > $most) {
+            return ['', 'faster than the game pays'];
+        }
+        if ($change['diamonds'] > 0 && ($seconds < $rules['diamond_after'] || $diamonds > $rules['run_diamonds'])) {
+            return ['', 'more diamonds than a run gives'];
+        }
+        // all of this player's sessions together, over the last ten minutes
+        $recent = wallet_earned($db, $userId, $game, ['earn'], $now - 600);
+        if ($recent['coins'] + $change['coins'] > $rules['rate'] * $mult * 600 + $rules['burst'] * 2) {
+            return ['', 'faster than the game pays'];
+        }
+        $then = function () use ($db, $coins, $diamonds, $session): void {
+            $db->prepare('UPDATE games_earn SET coins = ?, diamonds = ? WHERE token_hash = ?')->execute([$coins, $diamonds, $session['token_hash']]);
+        };
+    } else {
+        $kind = 'offline';
+        $today = wallet_earned($db, $userId, $game, ['offline'], $now - 86400);
+        foreach (['coins', 'diamonds'] as $k) {
+            if ($today[$k] + $change[$k] > $rules['offline_day'][$k]) {
+                return ['', 'over the offline allowance'];
+            }
+        }
+    }
+    $day = wallet_earned($db, $userId, $game, ['earn', 'key', 'offline'], $now - 86400);
+    foreach (['coins', 'diamonds'] as $k) {
+        if ($kind !== 'guest' && $day[$k] + $change[$k] > $rules['day'][$k]) {
+            return ['', 'over the daily limit'];
+        }
+    }
+    if ($then !== null) {
+        $then();
+    }
+    return [$kind, ''];
+}
+
+/**
+ * Applies a game's ops in order, all in one transaction with the wallet row locked, so two
+ * calls at once cannot both spend the same coins. Returns the balance, the op ids applied
+ * and refused, and why each was refused.
  */
 function wallet_apply(PDO $db, int $userId, string $game, array $ops): array
 {
-    $db->beginTransaction();
-    $balance = wallet_row($db, $userId);
-    $since = time() - 86400;
-    $earnedToday = $db->prepare("SELECT COALESCE(SUM(CASE WHEN coins > 0 THEN coins ELSE 0 END), 0) AS c, COALESCE(SUM(CASE WHEN diamonds > 0 THEN diamonds ELSE 0 END), 0) AS d FROM games_wallet_ops WHERE user_id = ? AND made_at > ? AND applied = 1 AND reason <> 'seed'");
-    $earnedToday->execute([$userId, $since]);
-    $today = $earnedToday->fetch();
-    $today = ['coins' => (int) $today['c'], 'diamonds' => (int) $today['d']];
-    $seen = $db->prepare('SELECT applied FROM games_wallet_ops WHERE op_id = ? AND user_id = ?');
-    $record = $db->prepare('INSERT INTO games_wallet_ops (op_id, user_id, game, coins, diamonds, reason, made_at, applied) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
-    $applied = [];
-    $refused = [];
-    foreach (array_slice($ops, 0, 200) as $op) {
-        if (!is_array($op)) {
-            continue;
-        }
-        $id = (string) ($op['id'] ?? '');
-        if (!preg_match('/^[a-f0-9]{16,32}$/', $id)) {
-            continue;
-        }
-        $seen->execute([$id, $userId]);
-        $before = $seen->fetch();
-        if ($before) {
-            if ((int) $before['applied'] === 1) {
-                $applied[] = $id;
-            } else {
-                $refused[] = $id;
-            }
-            continue;
-        }
-        $change = ['coins' => (int) ($op['coins'] ?? 0), 'diamonds' => (int) ($op['diamonds'] ?? 0)];
-        $ok = true;
-        foreach ($change as $kind => $amount) {
-            if ($amount > WALLET_OP_MAX[$kind] || $today[$kind] + max($amount, 0) > WALLET_DAY_MAX[$kind] || $balance[$kind] + $amount < 0) {
-                $ok = false;
-            }
-        }
-        $reason = substr(preg_replace('/[^a-z0-9_]/', '', strtolower((string) ($op['reason'] ?? ''))) ?? '', 0, 24);
-        $record->execute([$id, $userId, $game, $change['coins'], $change['diamonds'], $reason, time(), $ok ? 1 : 0]);
-        if (!$ok) {
-            $refused[] = $id;
-            continue;
-        }
-        foreach ($change as $kind => $amount) {
-            $balance[$kind] += $amount;
-            $today[$kind] += max($amount, 0);
-        }
-        $applied[] = $id;
+    wallet_row($db, $userId);   // made first, outside the lock
+    $sqlite = $db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite';
+    if ($sqlite) {
+        $db->exec('BEGIN IMMEDIATE');   // takes the write lock now, not at the first write
+    } else {
+        $db->beginTransaction();
     }
-    $db->prepare('UPDATE games_wallets SET coins = ?, diamonds = ?, updated_at = ? WHERE user_id = ?')->execute([$balance['coins'], $balance['diamonds'], time(), $userId]);
-    $db->commit();
-    return ['coins' => $balance['coins'], 'diamonds' => $balance['diamonds'], 'applied' => $applied, 'refused' => $refused];
+    try {
+        $lock = $db->prepare('SELECT coins, diamonds FROM games_wallets WHERE user_id = ?' . ($sqlite ? '' : ' FOR UPDATE'));
+        $lock->execute([$userId]);
+        $row = $lock->fetch();
+        $balance = ['coins' => (int) $row['coins'], 'diamonds' => (int) $row['diamonds']];
+        $seen = $db->prepare('SELECT applied FROM games_wallet_ops WHERE op_id = ? AND user_id = ?');
+        $record = $db->prepare('INSERT INTO games_wallet_ops (op_id, user_id, game, coins, diamonds, reason, made_at, applied, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        $applied = [];
+        $refused = [];
+        $why = [];
+        foreach (array_slice($ops, 0, 100) as $op) {
+            if (!is_array($op)) {
+                continue;
+            }
+            $id = $op['id'] ?? null;
+            if (!is_string($id) || !preg_match('/^[a-f0-9]{16,32}$/', $id)) {
+                continue;   // not an op: nothing to answer for it
+            }
+            $seen->execute([$id, $userId]);
+            $before = $seen->fetch();
+            if ($before) {
+                if ((int) $before['applied'] === 1) {
+                    $applied[] = $id;
+                } else {
+                    $refused[] = $id;
+                }
+                continue;
+            }
+            $change = ['coins' => $op['coins'] ?? 0, 'diamonds' => $op['diamonds'] ?? 0];
+            $reason = is_string($op['reason'] ?? null) ? substr(preg_replace('/[^a-z0-9_]/', '', strtolower($op['reason'])) ?? '', 0, 24) : '';
+            $op['reason'] = $reason;
+            $problem = '';
+            $kind = '';
+            if (!is_int($change['coins']) || !is_int($change['diamonds'])) {
+                $problem = 'amounts must be whole numbers';
+            } elseif (abs($change['coins']) > WALLET_OP_MAX['coins'] || abs($change['diamonds']) > WALLET_OP_MAX['diamonds']) {
+                $problem = 'too large';
+            } elseif ($change['coins'] === 0 && $change['diamonds'] === 0) {
+                $problem = 'empty';
+            } elseif ($change['coins'] > 0 || $change['diamonds'] > 0) {
+                if ($change['coins'] < 0 || $change['diamonds'] < 0) {
+                    $problem = 'an op either earns or spends';
+                } else {
+                    [$kind, $problem] = wallet_check_earning($db, $userId, $game, $op, $change);
+                }
+            } else {
+                $kind = 'spend';
+                if ($balance['coins'] + $change['coins'] < 0 || $balance['diamonds'] + $change['diamonds'] < 0) {
+                    $problem = 'not enough';
+                }
+            }
+            $ok = $problem === '';
+            $record->execute([$id, $userId, $game, is_int($change['coins']) ? $change['coins'] : 0, is_int($change['diamonds']) ? $change['diamonds'] : 0, $reason, now(), $ok ? 1 : 0, $ok ? $kind : 'refused']);
+            if (!$ok) {
+                $refused[] = $id;
+                $why[$id] = $problem;
+                continue;
+            }
+            foreach (['coins', 'diamonds'] as $k) {
+                $balance[$k] += $change[$k];
+            }
+            $applied[] = $id;
+        }
+        $db->prepare('UPDATE games_wallets SET coins = ?, diamonds = ?, updated_at = ? WHERE user_id = ?')->execute([$balance['coins'], $balance['diamonds'], now(), $userId]);
+        if ($sqlite) {
+            $db->exec('COMMIT');
+        } else {
+            $db->commit();
+        }
+    } catch (Throwable $error) {
+        if ($sqlite) {
+            $db->exec('ROLLBACK');
+        } elseif ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        throw $error;
+    }
+    return ['coins' => $balance['coins'], 'diamonds' => $balance['diamonds'], 'applied' => $applied, 'refused' => $refused, 'why' => (object) $why];
 }
 
 /**
@@ -563,7 +871,7 @@ function create_user(PDO $db, string $email, string $passHash, string $name, str
 {
     $hint = clean_name($name) === 'PILOT' ? (string) strstr($email, '@', true) : $name;
     $db->prepare('INSERT INTO games_users (email, pass_hash, name, created_at, username, signup_via, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?)')
-        ->execute([$email, $passHash, clean_name($name), time(), free_username($db, $hint), $via, time()]);
+        ->execute([$email, $passHash, clean_name($name), now(), free_username($db, $hint), $via, now()]);
     return (int) $db->lastInsertId();
 }
 
@@ -582,15 +890,15 @@ function client_address(): string
 function start_session(PDO $db, int $userId): string
 {
     $token = bin2hex(random_bytes(32));
-    $db->prepare('DELETE FROM games_sessions WHERE expires_at < ?')->execute([time()]);
+    $db->prepare('DELETE FROM games_sessions WHERE expires_at < ?')->execute([now()]);
     $db->prepare('INSERT INTO games_sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)')
-        ->execute([hash('sha256', $token), $userId, time() + SESSION_DAYS * 86400]);
+        ->execute([hash('sha256', $token), $userId, now() + SESSION_DAYS * 86400]);
     return $token;
 }
 
 function too_many_attempts(PDO $db): bool
 {
-    $db->prepare('DELETE FROM games_attempts WHERE made_at < ?')->execute([time() - 900]);
+    $db->prepare('DELETE FROM games_attempts WHERE made_at < ?')->execute([now() - 900]);
     $query = $db->prepare('SELECT COUNT(*) AS total FROM games_attempts WHERE address = ?');
     $query->execute([client_address()]);
     return (int) $query->fetch()['total'] >= MAX_ATTEMPTS;
@@ -598,5 +906,5 @@ function too_many_attempts(PDO $db): bool
 
 function note_attempt(PDO $db): void
 {
-    $db->prepare('INSERT INTO games_attempts (address, made_at) VALUES (?, ?)')->execute([client_address(), time()]);
+    $db->prepare('INSERT INTO games_attempts (address, made_at) VALUES (?, ?)')->execute([client_address(), now()]);
 }

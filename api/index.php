@@ -11,6 +11,9 @@
  *   scores    GET  ?game=&level=&limit=          -> {scores: [{name, ship, score}]}
  *   providers GET                                 -> {google: bool, facebook: bool}
  *   score_put POST {game, level, name, ship, score} (needs token) -> {best}
+ *   wallet_get   GET                              (needs token) -> {coins, diamonds}
+ *   wallet_sync  POST {game, ops: [{id, coins, diamonds, reason, earn|key}]} (needs token)
+ *   play_start   POST {game}                      (needs token) -> {earn}
  * The token goes in the "Authorization: Bearer <token>" header.
  */
 declare(strict_types=1);
@@ -102,7 +105,7 @@ function require_user(PDO $db): int
         fail(401, 'Please sign in.');
     }
     $query = $db->prepare('SELECT user_id FROM games_sessions WHERE token_hash = ? AND expires_at > ?');
-    $query->execute([hash('sha256', $match[1]), time()]);
+    $query->execute([hash('sha256', $match[1]), now()]);
     $row = $query->fetch();
     if (!$row) {
         fail(401, 'Your sign-in has expired. Please sign in again.');
@@ -113,7 +116,7 @@ function require_user(PDO $db): int
 
 $action = (string) ($_GET['action'] ?? '');
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-$posts = ['register', 'login', 'logout', 'save_put', 'score_put'];
+$posts = ['register', 'login', 'logout', 'save_put', 'score_put', 'wallet_sync', 'play_start', 'run_start'];
 if (in_array($action, $posts, true) && $method !== 'POST') {
     fail(405, 'Use POST for this action.');
 }
@@ -169,7 +172,7 @@ switch ($action) {
 
     case 'account_delete':
         $userId = require_user($db);
-        foreach (['games_sessions', 'games_saves', 'games_scores', 'games_runs', 'games_wallets', 'games_wallet_ops'] as $table) {
+        foreach (['games_sessions', 'games_saves', 'games_scores', 'games_runs', 'games_wallets', 'games_wallet_ops', 'games_wallet_once', 'games_earn', 'games_rate'] as $table) {
             $db->prepare("DELETE FROM $table WHERE user_id = ?")->execute([$userId]);
         }
         $db->prepare('DELETE FROM games_users WHERE id = ?')->execute([$userId]);
@@ -192,13 +195,36 @@ switch ($action) {
 
     case 'wallet_sync':
         // Changes a game made while it played (earned, spent), sent with ids it made up.
+        // Every earning is checked against the game's rules (WALLET_RULES in lib.php).
+        if ($method !== 'POST') {
+            fail(405, 'Use POST.');
+        }
         $userId = require_user($db);
         $in = body();
         $game = game_id($in['game'] ?? '');
-        if (is_banned($db, $userId)) {
-            reply(200, wallet_row($db, $userId) + ['applied' => [], 'refused' => []]);
+        if (!wallet_rate_ok($db, $userId)) {
+            fail(429, 'Too many requests. Wait a minute.');
         }
-        reply(200, wallet_apply($db, $userId, $game, is_array($in['ops'] ?? null) ? $in['ops'] : []));
+        if (!is_array($in['ops'] ?? null) || !array_is_list($in['ops']) || count($in['ops']) > 100) {
+            fail(400, 'Send at most 100 ops in a list.');
+        }
+        if (is_banned($db, $userId)) {
+            fail(403, 'This account cannot use its wallet.');
+        }
+        reply(200, wallet_apply($db, $userId, $game, $in['ops']));
+
+    case 'play_start':
+        // A play session for a game without missions (Devbhoomi Drive): its token lets the
+        // game's earnings in, at the rate the game can really pay (see WALLET_RULES).
+        if ($method !== 'POST') {
+            fail(405, 'Use POST.');
+        }
+        $userId = require_user($db);
+        $game = game_id(body()['game'] ?? '');
+        if (!wallet_rate_ok($db, $userId)) {
+            fail(429, 'Too many requests. Wait a minute.');
+        }
+        reply(200, ['earn' => earn_session($db, $userId, $game, 0)]);
 
     case 'pair_take':
         // The app asks, every few seconds, whether its sign-in in the browser has finished.
@@ -206,7 +232,7 @@ switch ($action) {
         if (!preg_match('/^[a-f0-9]{32,64}$/', $pair)) {
             fail(400, 'Bad sign-in code.');
         }
-        $db->prepare('DELETE FROM games_pairs WHERE expires_at < ?')->execute([time()]);
+        $db->prepare('DELETE FROM games_pairs WHERE expires_at < ?')->execute([now()]);
         $query = $db->prepare('SELECT token, email FROM games_pairs WHERE pair_hash = ?');
         $query->execute([hash('sha256', $pair)]);
         $found = $query->fetch();
@@ -265,10 +291,10 @@ switch ($action) {
         $query->execute([$userId, $game]);
         if ($query->fetch()) {
             $db->prepare('UPDATE games_saves SET data = ?, updated_at = ? WHERE user_id = ? AND game = ?')
-                ->execute([$data, time(), $userId, $game]);
+                ->execute([$data, now(), $userId, $game]);
         } else {
             $db->prepare('INSERT INTO games_saves (user_id, game, data, updated_at) VALUES (?, ?, ?, ?)')
-                ->execute([$userId, $game, $data, time()]);
+                ->execute([$userId, $game, $data, now()]);
         }
         if (isset($in['name'])) {
             $db->prepare('UPDATE games_users SET name = ? WHERE id = ?')->execute([clean_name($in['name']), $userId]);
@@ -284,7 +310,7 @@ switch ($action) {
         $photos = ($_GET['photos'] ?? '') === '1';
         // Everyone asking for the same board within a few seconds gets the same ready-made answer.
         $kept = board_cache_file($game, $level, $limit, $photos);
-        if (is_file($kept) && time() - (int) filemtime($kept) < BOARD_CACHE_SECONDS) {
+        if (is_file($kept) && now() - (int) filemtime($kept) < BOARD_CACHE_SECONDS) {
             $ready = @file_get_contents($kept);
             if ($ready !== false && $ready !== '') {
                 echo $ready;
@@ -311,11 +337,12 @@ switch ($action) {
             fail(400, 'Unknown level.');
         }
         $db->prepare('DELETE FROM games_runs WHERE started_at < ? OR (user_id = ? AND game = ? AND level = ?)')
-            ->execute([time() - RUN_HOURS * 3600, $userId, $game, $level]);
+            ->execute([now() - RUN_HOURS * 3600, $userId, $game, $level]);
         $run = bin2hex(random_bytes(32));
         $db->prepare('INSERT INTO games_runs (token_hash, user_id, game, level, started_at) VALUES (?, ?, ?, ?, ?)')
-            ->execute([hash('sha256', $run), $userId, $game, $level, time()]);
-        reply(200, ['run' => $run]);
+            ->execute([hash('sha256', $run), $userId, $game, $level, now()]);
+        // and a play session: the coins and diamonds of this mission come in with its token
+        reply(200, ['run' => $run, 'earn' => earn_session($db, $userId, $game, $level)]);
 
     case 'score_put':
         $userId = require_user($db);
@@ -342,7 +369,7 @@ switch ($action) {
         if (!preg_match('/^[a-f0-9]{64}$/', $run) || !$started) {
             fail(400, 'This score does not belong to a run. Reload the game and play again.');
         }
-        if (time() - (int) $started['started_at'] < GAMES[$game]['min_seconds']) {
+        if (now() - (int) $started['started_at'] < GAMES[$game]['min_seconds']) {
             fail(400, 'That run was too short to count.');
         }
         // A run pays out once.
@@ -356,10 +383,10 @@ switch ($action) {
         $best = $score;
         if (!$row) {
             $db->prepare('INSERT INTO games_scores (user_id, game, level, name, ship, score, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-                ->execute([$userId, $game, $level, $name, $ship, $score, time()]);
+                ->execute([$userId, $game, $level, $name, $ship, $score, now()]);
         } elseif ($score > (int) $row['score']) {
             $db->prepare('UPDATE games_scores SET name = ?, ship = ?, score = ?, updated_at = ? WHERE user_id = ? AND game = ? AND level = ?')
-                ->execute([$name, $ship, $score, time(), $userId, $game, $level]);
+                ->execute([$name, $ship, $score, now(), $userId, $game, $level]);
         } else {
             $best = (int) $row['score'];
         }
@@ -409,7 +436,7 @@ switch ($action) {
 
     case 'admin_stats':
         require_admin($db);
-        $since = gmdate('Y-m-d', time() - 13 * 86400);
+        $since = gmdate('Y-m-d', now() - 13 * 86400);
         $events = $db->prepare('SELECT day, name, level, detail, total FROM games_events WHERE day >= ? ORDER BY day DESC, name, level, detail');
         $events->execute([$since]);
         $errors = $db->prepare('SELECT day, message, place, version, total, last_at FROM games_errors WHERE day >= ? ORDER BY last_at DESC LIMIT 100');

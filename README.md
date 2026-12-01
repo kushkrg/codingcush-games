@@ -31,12 +31,43 @@ Nothing to set up: with no `api/config.php` the API keeps accounts, saves and sc
 
 One account (one email) has one wallet for every game: `games_wallets` (balance) and `games_wallet_ops`
 (every change, keyed by user and an id the game makes up, so a retried call never counts twice).
-`action=wallet_get` returns `{coins, diamonds}`; `action=wallet_sync` takes `{game, ops: [{id, coins,
-diamonds, reason}]}` and returns the balance with the ids `applied` and `refused`. Earning is capped per
-op (`WALLET_OP_MAX`) and per day (`WALLET_DAY_MAX`); a spend the balance does not cover is refused. An
-account's wallet is made on first use from what its saves held before (Vyomastra's `coins`/`diamonds`,
-Devbhoomi Drive's `journey.wallet`: earned minus items and fees). The games send changes before they push a
-save, so a save never reaches that count after the same coins went in as ops.
+`action=wallet_get` returns `{coins, diamonds}`; `action=wallet_sync` (POST) takes `{game, ops: [{id,
+coins, diamonds, reason, earn | key}]}` and returns the balance, the ids `applied` and `refused`, and `why`.
+
+The games run on the player's device, so the server never sees a coin picked up. It pays an earning only
+as fast as that game could really have paid it (`WALLET_RULES` in `api/lib.php`):
+
+- **Play sessions.** `run_start` (Vyomastra, per mission) and `play_start` (Devbhoomi Drive) open a session
+  and return an `earn` token. Earnings sent with it are held to `rate` coins a second since the session
+  opened (times the game's `multiplier` and the admin's coin boost) plus `burst`, to `level_coins` for the
+  mission, and diamonds only after `diamond_after` seconds and up to `run_diamonds`. All of a player's
+  sessions together keep to the same rate over 10 minutes; a session lasts 12 hours, 3 at most open.
+- **One-time rewards** (`key`: `clear:3`, `medal:hunter`, `place:bhowali`, `daily:20543`) pay once per
+  account, at most the rule's amount, only for ids the rule knows (and a daily key only for today).
+- **Guest savings** (`reason: "guest"`) join once per account, up to `guest`.
+- **No session** (played offline): up to `offline_day` a day. Every earning together: up to `day` a day.
+- **Spends** need only the balance. Ops are checked in one transaction with the wallet row locked
+  (SQLite `BEGIN IMMEDIATE`, MySQL `FOR UPDATE`), so two calls at once cannot both spend the same coins.
+- Amounts must be JSON integers; an op earns or spends, never both; at most 100 ops a call, 40 calls a
+  minute per player (429 after that); banned players' wallets take no changes (403).
+- An account's wallet is made once from its saves written before `WALLET_SEED_BEFORE`
+  (2026-12-01 13:00 UTC); a save written after that is only a save and never adds money.
+
+**Adding a game:** add its id to `GAMES` and a row to `WALLET_RULES` (measure what it really pays: rate,
+per-run ceiling, one-time rewards). A game without a row can spend but never earn. The game opens a
+session (`run_start` / `play_start`), sends earnings with its `earn` token or a reward `key`, and sends
+its changes before it pushes a save.
+
+**Tests:** `python3 _src/tests/wallet_security_test.py` runs 50+ attacks (made-up saves, earnings
+without a session or too fast, extra diamonds, rewards twice or made up, other players' sessions and op
+ids, replays, guest and offline allowances, the daily limit, overdrafts, eight spends at once, odd JSON
+types and sizes, flooding, bad sign-ins, GET, banned players, unknown games, deleted accounts) against a
+throwaway copy of the API under PHP's built-in server. Only there can `now()` be moved by a
+`.test-clock` file, for the time-based checks.
+
+What the server cannot know: whether a coin inside a session was really picked up. A modified game can
+still earn up to what an honest player could at that game's best rate in the same real time; it cannot
+earn more, faster, earlier, twice or from nothing. Items bought in a game are kept by that game.
 
 ## Editing pages or adding a game
 
