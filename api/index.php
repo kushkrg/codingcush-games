@@ -169,7 +169,7 @@ switch ($action) {
 
     case 'account_delete':
         $userId = require_user($db);
-        foreach (['games_sessions', 'games_saves', 'games_scores', 'games_runs'] as $table) {
+        foreach (['games_sessions', 'games_saves', 'games_scores', 'games_runs', 'games_wallets', 'games_wallet_ops'] as $table) {
             $db->prepare("DELETE FROM $table WHERE user_id = ?")->execute([$userId]);
         }
         $db->prepare('DELETE FROM games_users WHERE id = ?')->execute([$userId]);
@@ -184,6 +184,21 @@ switch ($action) {
         // social_*: the name and picture from Google or Facebook, which fill an empty game profile.
         reply(200, ['email' => $row['email'], 'username' => (string) $row['username'], 'joined_at' => (int) $row['created_at'], 'admin' => is_admin((string) $row['username']),
             'social_name' => (string) $row['social_name'], 'social_photo' => (string) ($row['social_photo'] ?? '')]);
+
+    case 'wallet_get':
+        // The player's coins and diamonds, the same in every CodingCush game.
+        $userId = require_user($db);
+        reply(200, wallet_row($db, $userId));
+
+    case 'wallet_sync':
+        // Changes a game made while it played (earned, spent), sent with ids it made up.
+        $userId = require_user($db);
+        $in = body();
+        $game = game_id($in['game'] ?? '');
+        if (is_banned($db, $userId)) {
+            reply(200, wallet_row($db, $userId) + ['applied' => [], 'refused' => []]);
+        }
+        reply(200, wallet_apply($db, $userId, $game, is_array($in['ops'] ?? null) ? $in['ops'] : []));
 
     case 'pair_take':
         // The app asks, every few seconds, whether its sign-in in the browser has finished.

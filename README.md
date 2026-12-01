@@ -27,6 +27,17 @@ from git.
 
 Nothing to set up: with no `api/config.php` the API keeps accounts, saves and scores in one SQLite file, stored outside the web folder (`games-data/games.sqlite` beside `public_html`). To move to MySQL later, run `api/schema.sql` in phpMyAdmin and create `api/config.php` from `api/config.sample.php`; that file is ignored by git and blocked from the web.
 
+## The shared wallet (CC coins and diamonds)
+
+One account (one email) has one wallet for every game: `games_wallets` (balance) and `games_wallet_ops`
+(every change, keyed by user and an id the game makes up, so a retried call never counts twice).
+`action=wallet_get` returns `{coins, diamonds}`; `action=wallet_sync` takes `{game, ops: [{id, coins,
+diamonds, reason}]}` and returns the balance with the ids `applied` and `refused`. Earning is capped per
+op (`WALLET_OP_MAX`) and per day (`WALLET_DAY_MAX`); a spend the balance does not cover is refused. An
+account's wallet is made on first use from what its saves held before (Vyomastra's `coins`/`diamonds`,
+Devbhoomi Drive's `journey.wallet`: earned minus items and fees). The games send changes before they push a
+save, so a save never reaches that count after the same coins went in as ops.
+
 ## Editing pages or adding a game
 
 Edit `_src/build_site.py`, then run `python3 _src/build_site.py`. It rewrites the pages in place.

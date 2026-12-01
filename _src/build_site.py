@@ -356,6 +356,7 @@ home_schema = [
 GAME_FAQ = [
     ("What is Vyomastra?", "Vyomastra is a free vertical space shooter that runs in the browser. You fly a fighter up the screen, shoot waves of enemy ships, collect weapon pick-ups, coins and diamonds, and fight a boss at the end of the level."),
     ("Is Vyomastra free?", "Yes. Vyomastra is free to play and has no purchases with real money. Coins and diamonds are earned only by playing."),
+    ("Do my coins work in other CodingCush games?", "Yes. CC coins and diamonds belong to your CodingCush account, not to one game: sign in with the same email in Vyomastra and in Devbhoomi Drive and you see one balance in both. Coins you earned as a guest join your account the first time you sign in on that device."),
     ("How do I play Vyomastra?", "On a phone, drag a finger to move and the ship fires by itself. On a computer, move the mouse and the ship follows it, and hold the left button to fire; or move with the arrow keys or W A S D, hold Space or J to fire, and press Esc or P to pause. A gamepad also works: left stick or D-pad to move and the A button to fire."),
     ("Can I play Vyomastra offline?", "Yes. Download Vyomastra for Android, Windows or macOS from the game page. It needs no internet once downloaded and saves your progress on the device. Sign in with Google or your email in the game to keep that progress in the cloud and share it with the browser version."),
     ("How do I save my progress in Vyomastra?", "Progress saves automatically in your browser. To keep it online and use it on another device, open Account in the game menu and sign in with Google, or create a free account with an email and password."),
@@ -460,7 +461,7 @@ game_body = f"""
 
 <section aria-labelledby="ships-h">
   <h2 id="ships-h">Ships, coins and diamonds</h2>
-  <div class="prose"><p>Every enemy drops <b>coins</b>. Bosses drop <b>diamonds</b>, and clearing a level for the first time pays a diamond bonus. Spend them in the Hangar on ships and on eight paint colours. Nothing is sold for real money.</p></div>
+  <div class="prose"><p>Every enemy drops <b>coins</b>. Bosses drop <b>diamonds</b>, and clearing a level for the first time pays a diamond bonus. Spend them in the Hangar on ships and on eight paint colours. Signed in, they are CC coins: one wallet for every CodingCush game, so coins earned here can be spent in Devbhoomi Drive too. Nothing is sold for real money.</p></div>
   <div class="scroll"><table>
     <caption>Ships in the Hangar</caption>
     <thead><tr><th scope="col">Ship</th><th scope="col">Price</th><th scope="col">Strength</th></tr></thead>
@@ -477,7 +478,7 @@ game_body = f"""
   <div class="cols">
     <div class="panel"><h3>Level 1 top pilots</h3><ol class="board" id="board" aria-live="polite"><li><span class="name">Loading…</span></li></ol></div>
     <div class="panel"><h3>Save progress and post scores</h3>
-      <ol class="steps"><li>Open <b>Account</b> in the game menu.</li><li><b>Create a free account</b> with an email and a password.</li><li><b>Finish a run.</b> Your best score per level goes on the global leaderboard, and your coins, diamonds, ships and unlocked levels are saved online.</li></ol>
+      <ol class="steps"><li>Open <b>Account</b> in the game menu.</li><li><b>Create a free account</b> with an email and a password.</li><li><b>Finish a run.</b> Your best score per level goes on the global leaderboard, and your ships and unlocked levels are saved online. Your CC coins and diamonds are one wallet for every CodingCush game.</li></ol>
     </div>
   </div>
 </section>
@@ -524,7 +525,8 @@ PRIVACY_BODY = """<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Games<
     <li><b>Your email address</b>, to identify your account. It is never shown to other players.</li>
     <li><b>Your password</b>, only as a one-way hash. We cannot read it. If you sign in with Google or Facebook, we never receive a password.</li>
     <li><b>Your pilot name</b> (up to 12 characters) and your <b>username</b> (a unique handle such as @sky_rider7, which you can change), which are shown on the public leaderboard next to your scores.</li>
-    <li><b>Your game progress</b>: unlocked levels, coins, diamonds, ships, paints and best scores.</li>
+    <li><b>Your game progress</b>: unlocked levels, ships, paints and best scores in each game.</li>
+    <li><b>Your CodingCush wallet</b>: one balance of CC coins and diamonds for all CodingCush games, and a list of each change to it (which game, how much, when), so a change is never counted twice. Coins and diamonds are earned by playing; they cannot be bought, sold or exchanged for money.</li>
     <li><b>An optional profile photo</b>, stored as a small picture. If you add one, it is shown next to your scores on the leaderboard inside the game. You can remove it at any time under Profile.</li>
     <li><b>Optional city, country and age</b>, if you choose to add them. These are shown only to you, never to other players.</li>
     <li><b>A sign-in token</b>, stored as a hash, so you stay signed in. It expires on its own.</li>
