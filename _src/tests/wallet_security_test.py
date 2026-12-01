@@ -41,6 +41,20 @@ class Api:
         self.work = work
         self.pool = []
 
+    def ban(self, email):
+        """Bans a player straight in the database, as the admin panel does."""
+        mysql = os.environ.get("WALLET_TEST_MYSQL", "")
+        if mysql:
+            dsn, user, password = mysql.split("|")
+            name = dsn.split("dbname=")[1].split(";")[0]
+            subprocess.run(["mysql", "-u", user, "-p" + password, name, "-e",
+                            "UPDATE games_users SET banned = 1 WHERE email = '%s'" % email.replace("'", "")], check=True)
+            return
+        db = sqlite3.connect(self.database())
+        db.execute("UPDATE games_users SET banned = 1 WHERE email = ?", (email,))
+        db.commit()
+        db.close()
+
     def database(self):
         """The SQLite file the throwaway API made (see data_folder() in api/lib.php)."""
         return os.path.join(self.data_dir(), "games.sqlite")
@@ -128,6 +142,14 @@ def main():
         p = os.path.join(work, "api", f)
         if os.path.exists(p):
             os.remove(p)
+    # WALLET_TEST_MYSQL="mysql:host=127.0.0.1;dbname=games_test|user|password": run against an
+    # empty MySQL / MariaDB database instead of SQLite (load api/schema.sql into it first).
+    mysql = os.environ.get("WALLET_TEST_MYSQL", "")
+    if mysql:
+        dsn, user, password = mysql.split("|")
+        with open(os.path.join(work, "api", "config.php"), "w") as f:
+            f.write("<?php\nreturn ['dsn' => %r, 'user' => %r, 'password' => %r];\n" % (dsn, user, password))
+        print("(against MySQL: %s)" % dsn)
     sock = socket.socket()
     sock.bind(("127.0.0.1", 0))
     port = sock.getsockname()[1]
@@ -346,10 +368,7 @@ def attack(api):
     # --- banned players -------------------------------------------------------------------------
     tb, email_b = api.user()
     api.sync(tb, [op(100)])
-    db = sqlite3.connect(api.database())
-    db.execute("UPDATE games_users SET banned = 1 WHERE email = ?", (email_b,))
-    db.commit()
-    db.close()
+    api.ban(email_b)
     code, r = api.sync(tb, [op(100)])
     check("a banned player's wallet takes no changes", code == 403, (code, r))
 

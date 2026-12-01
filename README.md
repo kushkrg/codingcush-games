@@ -62,8 +62,10 @@ its changes before it pushes a save.
 without a session or too fast, extra diamonds, rewards twice or made up, other players' sessions and op
 ids, replays, guest and offline allowances, the daily limit, overdrafts, eight spends at once, odd JSON
 types and sizes, flooding, bad sign-ins, GET, banned players, unknown games, deleted accounts) against a
-throwaway copy of the API under PHP's built-in server. Only there can `now()` be moved by a
-`.test-clock` file, for the time-based checks.
+throwaway copy of the API under PHP's built-in server, on SQLite or, with
+`WALLET_TEST_MYSQL="mysql:host=127.0.0.1;dbname=games_test|user|password"` (load `api/schema.sql` into an
+empty database first), on MySQL / MariaDB. Only there can `now()` be moved by a `.test-clock` file, for
+the time-based checks.
 
 What the server cannot know: whether a coin inside a session was really picked up. A modified game can
 still earn up to what an honest player could at that game's best rate in the same real time; it cannot
