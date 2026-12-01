@@ -12,8 +12,9 @@ const GAMES = [
     // game id => highest level, the largest score each level can plausibly give (about
     // four times what a clean run earns), and the shortest time a scoring run can take.
     'vyomastra' => [
-        'levels' => 8,
-        'max_scores' => [1 => 40000, 2 => 50000, 3 => 100000, 4 => 90000, 5 => 130000, 6 => 110000, 7 => 150000, 8 => 200000],
+        'levels' => 14,
+        'max_scores' => [1 => 40000, 2 => 50000, 3 => 100000, 4 => 90000, 5 => 130000, 6 => 110000, 7 => 150000, 8 => 200000,
+                         9 => 220000, 10 => 230000, 11 => 230000, 12 => 260000, 13 => 260000, 14 => 300000],
         'min_seconds' => 30,
     ],
     // Devbhoomi Drive keeps a travel log in games_saves (time driven, places reached). It has
@@ -364,16 +365,20 @@ function store_photo(PDO $db, int $userId, mixed $photo): void
 const WALLET_RULES = [
     'vyomastra' => [
         // Coins each mission drops at Normal (tests/soak.gd in the game prints them), rounded up.
-        'level_coins' => [1 => 950, 2 => 1050, 3 => 1800, 4 => 1700, 5 => 2600, 6 => 2450, 7 => 2600, 8 => 2450, 9 => 3000],
+        'level_coins' => [1 => 950, 2 => 1050, 3 => 1800, 4 => 1700, 5 => 2600, 6 => 2450, 7 => 2600, 8 => 2450, 9 => 3000,
+                          10 => 3100, 11 => 3000, 12 => 3900, 13 => 3600, 14 => 3700],
         'rate' => 30.0, 'burst' => 400, 'multiplier' => 1.5, 'boost' => true,   // Hard pays 1.5 x
         'run_diamonds' => 14, 'diamond_after' => 40,
+        // The later bosses drop more diamonds than a run's usual 14 (the mission 14 boss alone drops 20).
+        'level_diamonds' => [10 => 18, 11 => 19, 12 => 19, 13 => 20, 14 => 24],
         'once' => [
-            'clear' => ['diamonds' => 5, 'ids' => [1, 2, 3, 4, 5, 6, 7, 8, 9]],
+            'clear' => ['diamonds' => 5, 'ids' => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]],
             'medal' => ['diamonds' => [
                 'first_blood' => 2, 'hunter' => 5, 'ace' => 10, 'cadet' => 2, 'veteran' => 5, 'boss_breaker' => 3,
                 'storm_rider' => 6, 'war_ender' => 15, 'rescuer' => 4, 'star_pilot' => 4, 'constellation' => 8,
                 'high_roller' => 5, 'fleet_owner' => 3, 'show_off' => 5,
                 'eclipse' => 12, 'tuned' => 5, 'collector' => 10,
+                'illusion_breaker' => 12, 'timekeeper' => 12, 'dragon_tamer' => 14, 'city_breaker' => 14, 'brahmand' => 25,
             ]],
             // The daily wheel: three spins a day, key "wheel:<day>.<spin>", each at most the
             // wheel's biggest prize. Spins 2 and 3 follow a rewarded ad in the app; the server
@@ -644,7 +649,8 @@ function wallet_check_earning(PDO $db, int $userId, string $game, array $op, arr
         if ($coins > $most) {
             return ['', 'faster than the game pays'];
         }
-        if ($change['diamonds'] > 0 && ($seconds < $rules['diamond_after'] || $diamonds > $rules['run_diamonds'])) {
+        $diamondCap = (int) (($rules['level_diamonds'] ?? [])[$level] ?? $rules['run_diamonds']);
+        if ($change['diamonds'] > 0 && ($seconds < $rules['diamond_after'] || $diamonds > $diamondCap)) {
             return ['', 'more diamonds than a run gives'];
         }
         // all of this player's sessions together, over the last ten minutes

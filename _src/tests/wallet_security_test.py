@@ -224,6 +224,13 @@ def attack(api):
     api.clock(2 * day + 1000)
     code, r = api.sync(t3, [op(0, 10, earn=e3), op(0, 4, earn=e3), op(0, 1, earn=e3)])
     check("14 diamonds a run, not 15", len(ok_ids(r)) == 2 and api.balance(t3)["diamonds"] == 14, r)
+    t3b, _ = api.user()
+    e3b = api.run(t3b, level=14)
+    api.clock(2 * day + 1100)
+    code, r = api.sync(t3b, [op(0, 20, earn=e3b), op(0, 4, earn=e3b), op(0, 1, earn=e3b)])
+    check("mission 14's boss: 24 diamonds a run, not 25", len(ok_ids(r)) == 2 and api.balance(t3b)["diamonds"] == 24, r)
+    code, r = api.call("run_start", {"game": "vyomastra", "level": 15}, t3b)
+    check("a run of mission 15 (not built): refused", code == 400, r)
 
     # --- one-time rewards -------------------------------------------------------------------
     t4, _ = api.user()
@@ -231,7 +238,7 @@ def attack(api):
     check("first-clear bonus (5 diamonds): paid", len(ok_ids(r)) == 1, r)
     code, r = api.sync(t4, [op(0, 5, key="clear:3")])
     check("the same first-clear bonus again (new op id): refused", not ok_ids(r), r)
-    code, r = api.sync(t4, [op(0, 5, key="clear:10")])
+    code, r = api.sync(t4, [op(0, 5, key="clear:15")])
     check("a mission that does not exist: refused", not ok_ids(r), r)
     code, r = api.sync(t4, [op(0, 6, key="clear:4")])
     check("more than the bonus: refused", not ok_ids(r), r)
