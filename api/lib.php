@@ -364,16 +364,21 @@ function store_photo(PDO $db, int $userId, mixed $photo): void
 const WALLET_RULES = [
     'vyomastra' => [
         // Coins each mission drops at Normal (tests/soak.gd in the game prints them), rounded up.
-        'level_coins' => [1 => 950, 2 => 1050, 3 => 1800, 4 => 1700, 5 => 2600, 6 => 2450, 7 => 2600, 8 => 2450],
+        'level_coins' => [1 => 950, 2 => 1050, 3 => 1800, 4 => 1700, 5 => 2600, 6 => 2450, 7 => 2600, 8 => 2450, 9 => 3000],
         'rate' => 30.0, 'burst' => 400, 'multiplier' => 1.5, 'boost' => true,   // Hard pays 1.5 x
         'run_diamonds' => 14, 'diamond_after' => 40,
         'once' => [
-            'clear' => ['diamonds' => 5, 'ids' => [1, 2, 3, 4, 5, 6, 7, 8]],
+            'clear' => ['diamonds' => 5, 'ids' => [1, 2, 3, 4, 5, 6, 7, 8, 9]],
             'medal' => ['diamonds' => [
                 'first_blood' => 2, 'hunter' => 5, 'ace' => 10, 'cadet' => 2, 'veteran' => 5, 'boss_breaker' => 3,
                 'storm_rider' => 6, 'war_ender' => 15, 'rescuer' => 4, 'star_pilot' => 4, 'constellation' => 8,
                 'high_roller' => 5, 'fleet_owner' => 3, 'show_off' => 5,
+                'eclipse' => 12, 'tuned' => 5, 'collector' => 10,
             ]],
+            // The daily wheel: three spins a day, key "wheel:<day>.<spin>", each at most the
+            // wheel's biggest prize. Spins 2 and 3 follow a rewarded ad in the app; the server
+            // cannot see the ad, so the most a modified game gains is three spins a day.
+            'wheel' => ['coins' => 500, 'diamonds' => 5, 'day' => true, 'slots' => 3],
         ],
         'offline_day' => ['coins' => 1500, 'diamonds' => 0],
         'guest' => ['coins' => 6000, 'diamonds' => 25],
@@ -580,7 +585,15 @@ function wallet_check_earning(PDO $db, int $userId, string $game, array $op, arr
         if (isset($rule['ids']) && !in_array((int) $id, $rule['ids'], true)) {
             return ['', 'unknown reward'];
         }
-        if (isset($rule['day']) && (!ctype_digit($id) || abs((int) $id - intdiv($now, 86400)) > 1)) {
+        $day = $id;
+        if (isset($rule['slots'])) {
+            // "<day>.<n>": the n-th of `slots` rewards that day.
+            if (!preg_match('/^(\d{1,7})\.(\d{1,2})$/', $id, $slot) || (int) $slot[2] < 1 || (int) $slot[2] > $rule['slots']) {
+                return ['', 'unknown reward'];
+            }
+            $day = $slot[1];
+        }
+        if (isset($rule['day']) && (!ctype_digit($day) || abs((int) $day - intdiv($now, 86400)) > 1)) {
             return ['', 'not today'];
         }
         $most = ['coins' => (int) ($rule['coins'] ?? 0), 'diamonds' => 0];
