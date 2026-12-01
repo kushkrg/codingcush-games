@@ -268,7 +268,7 @@ def page(path, title, description, body, schema, preload="", og="/assets/vyomast
 <main id="main">
 {body}
 </main>
-<footer><span>© {date.today().year} CodingCush. Free browser games made with the Godot engine.</span><span><a href="/">All games</a> · <a href="/privacy/">Privacy</a> · <a href="https://codingcush.com/">codingcush.com</a></span></footer>
+<footer><span>© {date.today().year} CodingCush. Free browser games made with the Godot engine.</span><span><a href="/">All games</a> · <a href="/privacy/">Privacy</a> · <a href="/delete-account/">Delete account</a> · <a href="https://codingcush.com/">codingcush.com</a></span></footer>
 </div>
 <script>{SKY_JS.strip()}</script>
 <script>{LIVE_JS.strip()}</script>
@@ -512,12 +512,18 @@ game_schema = [
 
 PRIVACY_BODY = """<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Games</a> / Privacy policy</nav>
 <section class="prose" aria-labelledby="pp-h">
-  <h1 id="pp-h">Privacy policy</h1>
+  <h1 id="pp-h">Privacy policy: Vyomastra and CodingCush Games</h1>
   <p class="lead">What CodingCush Games stores about you, why, and how to delete it. Last updated __TODAY__.</p>
-  <p>CodingCush Games (games.codingcush.com) is run by CodingCush. You can play every game as a guest without giving any personal information. This policy covers this games site; the main site codingcush.com has its own policy.</p>
+  <p>This privacy policy is for the games made by <b>CodingCush</b> and published by <b>Evolvcode Solutions</b> (Evolvcode Solutions Pvt. Ltd., India), the developer named on Google Play. It covers:</p>
+  <ul>
+    <li><b>Vyomastra: Space Shooter</b>, the Android app on Google Play (package com.codingcush.vyomastra), and Vyomastra in your browser and for Windows and macOS;</li>
+    <li><b>Devbhoomi Drive</b>, in your browser and as a download;</li>
+    <li>the website games.codingcush.com, where these games are played and accounts are kept.</li>
+  </ul>
+  <p>All of them share one optional CodingCush Games account. You can play every game as a guest without giving any personal information. The main site codingcush.com has its own policy. Contact: <a href="mailto:evolvcode@gmail.com">evolvcode@gmail.com</a> or the <a href="https://codingcush.com/contact">CodingCush contact page</a>.</p>
 
   <h2>If you play as a guest</h2>
-  <p>Your progress, coins, settings, local scores and any profile details you add are saved only in your own browser, on your device. They are not sent to us. Clearing your browser's site data removes them.</p>
+  <p>Your progress, coins, settings, local scores and any profile details you add are saved only on your device (in your browser, or inside the app). They are not sent to us. Clearing the site data, or uninstalling the app, removes them.</p>
 
   <h2>If you create an account</h2>
   <p>An account is optional. It saves your progress online and puts your best scores on the global leaderboard. We store:</p>
@@ -558,23 +564,64 @@ PRIVACY_BODY = """<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Games<
   <p>We do not sell or rent your information. It is stored on our hosting account with Hostinger. The only information visible to others is your pilot name, username, profile photo (if you added one), ship and scores on the leaderboard.</p>
 
   <h2 id="delete">How to delete your account and data</h2>
+  <p>The full steps for Vyomastra and the other games, including how to ask without the app, are on the <a href="/delete-account/">delete your account</a> page. In short:</p>
   <ol>
-    <li>Open the game and choose <b>Account</b> from the main menu.</li>
+    <li>Open the game (the Vyomastra app, or the game on this site) and choose <b>Account</b> from the main menu.</li>
     <li>Sign in, then choose <b>Delete my account</b> and confirm.</li>
   </ol>
-  <p>This removes your email, password hash, online save, sign-in tokens and all your leaderboard scores from our server straight away. Progress saved in your browser stays until you clear the site data. If you cannot sign in, ask us through the <a href="https://codingcush.com/contact">contact page</a> from the email address of the account, and we will delete it. To also remove this site from your Google or Facebook account, use the "apps with access" page in that account's settings.</p>
+  <p>This removes your email, password hash, online save, sign-in tokens and all your leaderboard scores from our server straight away. Progress saved in your browser stays until you clear the site data. If you cannot sign in, email <a href="mailto:evolvcode@gmail.com">evolvcode@gmail.com</a> from the email address of the account, and we will delete it within 7 days. To also remove this site from your Google or Facebook account, use the "apps with access" page in that account's settings.</p>
 
   <h2>Children</h2>
   <p>The games are suitable for a general audience, but accounts are not meant for children under 13. Younger players can play as guests.</p>
 
   <h2>Changes and contact</h2>
-  <p>If this policy changes, the date at the top changes with it. Questions: use the <a href="https://codingcush.com/contact">CodingCush contact page</a>.</p>
+  <p>If this policy changes, the date at the top changes with it. Questions: Evolvcode Solutions, <a href="mailto:evolvcode@gmail.com">evolvcode@gmail.com</a>, or the <a href="https://codingcush.com/contact">CodingCush contact page</a>.</p>
 </section>""".replace("__TODAY__", date.today().strftime("%-d %B %Y"))
 
 (OUT / "privacy").mkdir(parents=True, exist_ok=True)
-(OUT / "privacy" / "index.html").write_text(page("/privacy/", "Privacy policy | CodingCush Games",
-    "What CodingCush Games stores when you play as a guest or with an account, how Google and Facebook sign-in is used, and how to delete your account and data.",
+(OUT / "privacy" / "index.html").write_text(page("/privacy/", "Privacy policy | Vyomastra and CodingCush Games by Evolvcode Solutions",
+    "Privacy policy for Vyomastra: Space Shooter and the other CodingCush games by Evolvcode Solutions. What CodingCush Games stores when you play as a guest or with an account, how Google and Facebook sign-in is used, and how to delete your account and data.",
     PRIVACY_BODY, [ORG, {"@type": "WebPage", "@id": SITE + "/privacy/", "url": SITE + "/privacy/", "name": "Privacy policy", "isPartOf": {"@id": SITE + "/#website"}, "dateModified": TODAY}]))
+
+
+DELETE_BODY = """<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Games</a> / Delete your account</nav>
+<section class="prose" aria-labelledby="del-h">
+  <h1 id="del-h">Delete your Vyomastra account and data</h1>
+  <p class="lead">For <b>Vyomastra: Space Shooter</b> (Google Play app com.codingcush.vyomastra) and the other CodingCush games, by <b>Evolvcode Solutions</b> (Evolvcode Solutions Pvt. Ltd.), the developer named on Google Play. Last updated __TODAY__.</p>
+  <p>Vyomastra and the other CodingCush games share one optional account. Deleting it deletes it for every game. If you only ever played as a guest, nothing about you is on our server: uninstall the app or clear the site data and it is all gone.</p>
+
+  <h2>Delete it yourself (straight away)</h2>
+  <ol>
+    <li>Open Vyomastra, in the app or at <a href="/vyomastra/">games.codingcush.com/vyomastra</a> in any browser (you do not need the app installed).</li>
+    <li>Choose <b>Account</b> from the main menu and sign in.</li>
+    <li>Choose <b>Delete my account</b> and confirm.</li>
+  </ol>
+
+  <h2>Or ask us to delete it</h2>
+  <p>If you cannot sign in, email <a href="mailto:evolvcode@gmail.com?subject=Delete%20my%20Vyomastra%20account">evolvcode@gmail.com</a> from the email address of the account, with the subject "Delete my Vyomastra account". We delete it within 7 days and reply to confirm. You can also ask us to delete only some data (for example your profile photo, city, country and age, or your leaderboard scores) and keep the account.</p>
+
+  <h2>What is deleted</h2>
+  <ul>
+    <li>Your email address, password hash and sign-in tokens.</li>
+    <li>Your pilot name, username, profile photo, city, country and age.</li>
+    <li>Your online save: progress, unlocked ships and paints, medals and best scores.</li>
+    <li>All your scores on the leaderboards.</li>
+    <li>Your CodingCush wallet (CC coins and diamonds) and its history.</li>
+  </ul>
+
+  <h2>What is kept, and for how long</h2>
+  <ul>
+    <li>Daily database backups are kept for 14 days, so your data can remain in a backup for up to 14 days after deletion, and is then gone.</li>
+    <li>Anonymous daily counts (such as how many missions were played) and error reports stay, because they contain nothing that identifies you.</li>
+    <li>Progress saved on your device stays until you uninstall the app or clear the site data.</li>
+  </ul>
+  <p>To also remove our access from your Google or Facebook account, use the "apps with access" page in that account's settings. More detail is in the <a href="/privacy/">privacy policy</a>.</p>
+</section>""".replace("__TODAY__", date.today().strftime("%-d %B %Y"))
+
+(OUT / "delete-account").mkdir(parents=True, exist_ok=True)
+(OUT / "delete-account" / "index.html").write_text(page("/delete-account/", "Delete your Vyomastra account and data | Evolvcode Solutions",
+    "How to delete your Vyomastra: Space Shooter account and data (and your CodingCush Games account), by Evolvcode Solutions: in the app, in a browser, or by email.",
+    DELETE_BODY, [ORG, {"@type": "WebPage", "@id": SITE + "/delete-account/", "url": SITE + "/delete-account/", "name": "Delete your Vyomastra account and data", "isPartOf": {"@id": SITE + "/#website"}, "dateModified": TODAY}]))
 
 
 # ---------------------------------------------------------------- Vyomastra Mini (Chrome extension)
@@ -657,7 +704,7 @@ MINI_PRIVACY = """<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Games<
   <h2>Links</h2>
   <p>The menu has a link to the full Vyomastra game on games.codingcush.com. It opens only if you click it, and that site's <a href="/privacy/">privacy policy</a> then applies.</p>
   <h2>Changes and contact</h2>
-  <p>If this policy changes, the date at the top changes with it. Questions: use the <a href="https://codingcush.com/contact">CodingCush contact page</a>.</p>
+  <p>If this policy changes, the date at the top changes with it. Questions: Evolvcode Solutions, <a href="mailto:evolvcode@gmail.com">evolvcode@gmail.com</a>, or the <a href="https://codingcush.com/contact">CodingCush contact page</a>.</p>
 </section>""".replace("__TODAY__", date.today().strftime("%-d %B %Y"))
 (OUT / "vyomastra-mini" / "privacy").mkdir(parents=True, exist_ok=True)
 (OUT / "vyomastra-mini" / "privacy" / "index.html").write_text(page("/vyomastra-mini/privacy/", "Privacy policy | Vyomastra Mini Chrome extension",
@@ -686,7 +733,7 @@ ADMIN_HOME = "https://codingcush.com/admin/games"
     "background_color": "#070b1a", "theme_color": "#070b1a",
     "icons": [{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"}]}, indent=1))
 (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin/\n\nSitemap: {SITE}/sitemap.xml\n")
-urls = ["/", "/devbhoomi-drive/", "/vyomastra/", "/privacy/", "/vyomastra-mini/", "/vyomastra-mini/privacy/"]
+urls = ["/", "/devbhoomi-drive/", "/vyomastra/", "/privacy/", "/delete-account/", "/vyomastra-mini/", "/vyomastra-mini/privacy/"]
 (OUT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     + "".join(f"  <url><loc>{SITE}{u}</loc><lastmod>{TODAY}</lastmod></url>\n" for u in urls) + "</urlset>\n")
 (OUT / "llms.txt").write_text(f"""# CodingCush Games
