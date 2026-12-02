@@ -18,12 +18,14 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="CodingCush Type Master — learn touch typing the fun way with Pengu: short lessons, streaks, leagues and CC Coins.">
+  <meta name="theme-color" content="#5B4BD6">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="codingcush_type_master">
+  <meta name="apple-mobile-web-app-title" content="Type Master">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
@@ -31,8 +33,31 @@
 
   <title>CodingCush Type Master</title>
   <link rel="manifest" href="manifest.json">
+
+  <style>
+    /* First-paint splash: brand indigo + logo tile, shown until Flutter
+       draws its first frame (the in-app splash then takes over). */
+    html, body { height: 100%; margin: 0; background: #5B4BD6; }
+    #splash {
+      position: fixed; inset: 0; display: flex; align-items: center;
+      justify-content: center; background: linear-gradient(160deg, #5B4BD6, #3D2FA3);
+      transition: opacity .3s ease; z-index: 1;
+    }
+    #splash img { width: 132px; height: 132px; animation: pop .6s ease-out both; }
+    @keyframes pop { from { transform: scale(.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { #splash img { animation: none; } }
+  </style>
 </head>
 <body>
+  <div id="splash"><img src="splash_logo.png" alt="CodingCush Type Master"></div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var s = document.getElementById('splash');
+      if (!s) return;
+      s.style.opacity = '0';
+      setTimeout(function () { s.remove(); }, 320);
+    });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

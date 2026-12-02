@@ -3,10 +3,10 @@
     "short_name": "Type Master",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#5B4BD6",
+    "theme_color": "#5B4BD6",
+    "description": "Learn touch typing the fun way with Pengu: short lessons, streaks, leagues and CC Coins.",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {
