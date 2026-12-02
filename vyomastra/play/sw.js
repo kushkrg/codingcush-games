@@ -1,4 +1,4 @@
-// Vyomastra offline support, version 1.18.0
+// Vyomastra offline support, version 1.19.0
 const CACHE = 'vyomastra-play-v1';
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (event) {
