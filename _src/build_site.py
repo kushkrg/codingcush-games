@@ -317,6 +317,14 @@ home_body = f"""
         <ul class="chips"><li>Shooter</li><li>Browser · Android · Windows · Mac</li><li>Leaderboard</li></ul>
       </div>
     </a>
+    <a class="card" href="/typemaster/">
+      <img src="/assets/typemaster-480.webp" width="480" height="270" alt="" loading="lazy" decoding="async">
+      <div class="body">
+        <h3>CodingCush Type Master</h3>
+        <p>A typing game that builds real speed: short lessons on a winding path, a streak to keep alive every day, weekly leagues and CC Coins for finishing lessons.</p>
+        <ul class="chips"><li>Typing</li><li>Browser</li><li>Streaks &amp; leagues</li></ul>
+      </div>
+    </a>
     <div class="card soon"><div><h3>More games on the way</h3><p>New games appear here as they are finished.</p></div></div>
   </div>
 </section>
@@ -349,7 +357,7 @@ home_body = f"""
 home_schema = [
     {"@type": "WebSite", "@id": SITE + "/#site", "url": SITE + "/", "name": "CodingCush Games", "description": "Free browser games made with the Godot engine.", "publisher": {"@id": ORG["@id"]}, "inLanguage": "en"},
     ORG,
-    {"@type": "ItemList", "name": "Games", "itemListElement": [{"@type": "ListItem", "position": 1, "url": SITE + "/devbhoomi-drive/", "name": "Devbhoomi Drive"}, {"@type": "ListItem", "position": 2, "url": SITE + "/vyomastra/", "name": "Vyomastra"}]},
+    {"@type": "ItemList", "name": "Games", "itemListElement": [{"@type": "ListItem", "position": 1, "url": SITE + "/devbhoomi-drive/", "name": "Devbhoomi Drive"}, {"@type": "ListItem", "position": 2, "url": SITE + "/vyomastra/", "name": "Vyomastra"}, {"@type": "ListItem", "position": 3, "url": SITE + "/typemaster/", "name": "CodingCush Type Master"}]},
     {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in HOME_FAQ]},
 ]
 
