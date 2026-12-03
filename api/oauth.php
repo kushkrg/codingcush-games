@@ -76,7 +76,7 @@ function app_page(string $title, string $text): never
     $x = htmlspecialchars($text, ENT_QUOTES);
     echo <<<HTML
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>$t · Vyomastra</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#07101f;color:#e8f2ff;font:17px/1.5 system-ui,sans-serif;text-align:center}
+<title>$t · CodingCush Games</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#07101f;color:#e8f2ff;font:17px/1.5 system-ui,sans-serif;text-align:center}
 main{max-width:420px;padding:32px}h1{font-size:26px;margin:0 0 10px;color:#73d9ff}p{color:#b8c7de;margin:0}</style></head>
 <body><main><h1>$t</h1><p>$x</p></main></body></html>
 HTML;
@@ -206,6 +206,6 @@ if (PAIR !== '') {
     $db->prepare('DELETE FROM games_pairs WHERE pair_hash = ? OR expires_at < ?')->execute([hash('sha256', PAIR), now()]);
     $db->prepare('INSERT INTO games_pairs (pair_hash, token, email, expires_at) VALUES (?, ?, ?, ?)')
         ->execute([hash('sha256', PAIR), $session, $email, now() + 600]);
-    app_page('You are signed in', 'Go back to Vyomastra: it picks up your account by itself in a moment. You can close this page.');
+    app_page('You are signed in', 'Go back to the game or app you came from: it picks up your account by itself in a moment. You can close this page.');
 }
 finish($back, ['vy_token' => $session, 'vy_email' => $email]);

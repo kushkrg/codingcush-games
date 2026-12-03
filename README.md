@@ -71,6 +71,32 @@ What the server cannot know: whether a coin inside a session was really picked u
 still earn up to what an honest player could at that game's best rate in the same real time; it cannot
 earn more, faster, earlier, twice or from nothing. Items bought in a game are kept by that game.
 
+## CodingCush Type Master (`api/typemaster.php`)
+
+The typing app at `/typemaster/` uses the same accounts and the same wallet as the games.
+
+- **Sign-in.** On the web the app sends the browser to `api/oauth.php?provider=google&back=/typemaster/`
+  and reads the session from the address when it comes back. The Android and iOS apps use the
+  pairing flow (`pair=` and `action=pair_take`), like Vyomastra. `action=logout_this` signs out
+  one device only (`logout` signs out every device and every game).
+- **Progress.** `action=tm_sync` (POST `{rev, save?, xp?, avatar?, name?}`). The save is a row in
+  `games_saves` (game `typemaster`); `tm_players.rev` is its revision. A device sends its save with
+  the revision it last saw. If another device saved in between, nothing is written and the newer
+  save comes back: the app joins the two (progress only grows) and sends the result. The app asks
+  every 15 seconds while it is open, so a lesson finished on one device shows on another by itself.
+  The answer also carries the wallet, so coins won in another game appear in the app.
+- **Weekly league.** `action=tm_league`. A week runs Monday to Sunday, India time. The first XP of
+  a week puts the learner in a group of up to 20 of the same tier (Bronze, Silver, Gold, Sapphire,
+  Ruby, Diamond). When the week is over the top 5 move up and the last 4 move down; it is worked
+  out the first time the learner comes back, from the final board. Empty places are filled with
+  practice partners ("Pengu's crew"), marked `bot: true` and shown as such in the app: their XP is
+  a fixed function of week, group and time, so every device sees the same board.
+- **Limits.** XP is counted on the device, so the server takes at most 1.5 XP a second (plus 60),
+  600 a call and 4000 a day. Coins follow `WALLET_RULES['typemaster']`: a play session
+  (`play_start`), a welcome balance once per account (`welcome:1`), a guest's savings once.
+- **Tests:** `python3 _src/tests/typemaster_test.py` (two devices, the league over three weeks with
+  the clock moved, the XP and wallet limits, signing out one device, deleting the account).
+
 ## Editing pages or adding a game
 
 Edit `_src/build_site.py`, then run `python3 _src/build_site.py`. It rewrites the pages in place.

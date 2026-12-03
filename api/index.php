@@ -14,11 +14,14 @@
  *   wallet_get   GET                              (needs token) -> {coins, diamonds}
  *   wallet_sync  POST {game, ops: [{id, coins, diamonds, reason, earn|key}]} (needs token)
  *   play_start   POST {game}                      (needs token) -> {earn}
+ *   logout_this  POST                             (needs token) signs out this device only
+ *   tm_sync, tm_league                            CodingCush Type Master (see typemaster.php)
  * The token goes in the "Authorization: Bearer <token>" header.
  */
 declare(strict_types=1);
 
 require __DIR__ . '/lib.php';
+require __DIR__ . '/typemaster.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -116,7 +119,7 @@ function require_user(PDO $db): int
 
 $action = (string) ($_GET['action'] ?? '');
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-$posts = ['register', 'login', 'logout', 'save_put', 'score_put', 'wallet_sync', 'play_start', 'run_start'];
+$posts = ['register', 'login', 'logout', 'logout_this', 'save_put', 'score_put', 'wallet_sync', 'play_start', 'run_start', 'tm_sync'];
 if (in_array($action, $posts, true) && $method !== 'POST') {
     fail(405, 'Use POST for this action.');
 }
@@ -170,9 +173,42 @@ switch ($action) {
         $db->prepare('DELETE FROM games_sessions WHERE user_id = ?')->execute([$userId]);
         reply(200, ['ok' => true]);
 
+    case 'logout_this':
+        // Signs out the device that asks, and no other: the same account stays signed in
+        // in the player's other games and devices.
+        require_user($db);
+        $header = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
+        if ($header === '' && function_exists('getallheaders')) {
+            foreach (getallheaders() as $key => $value) {
+                if (strtolower($key) === 'authorization') {
+                    $header = $value;
+                }
+            }
+        }
+        if (preg_match('/^Bearer\s+([A-Za-z0-9]{64})$/', $header, $match)) {
+            $db->prepare('DELETE FROM games_sessions WHERE token_hash = ?')->execute([hash('sha256', $match[1])]);
+        }
+        reply(200, ['ok' => true]);
+
+    case 'tm_sync':
+        // Type Master: saves progress, takes league XP and returns the wallet (typemaster.php).
+        $userId = require_user($db);
+        if (!wallet_rate_ok($db, $userId)) {
+            fail(429, 'Too many requests. Wait a minute.');
+        }
+        reply(200, tm_sync($db, $userId, body()));
+
+    case 'tm_league':
+        $userId = require_user($db);
+        if (!wallet_rate_ok($db, $userId)) {
+            fail(429, 'Too many requests. Wait a minute.');
+        }
+        reply(200, tm_league($db, $userId));
+
     case 'account_delete':
         $userId = require_user($db);
-        foreach (['games_sessions', 'games_saves', 'games_scores', 'games_runs', 'games_wallets', 'games_wallet_ops', 'games_wallet_once', 'games_earn', 'games_rate'] as $table) {
+        tm_tables($db);
+        foreach (['games_sessions', 'games_saves', 'games_scores', 'games_runs', 'games_wallets', 'games_wallet_ops', 'games_wallet_once', 'games_earn', 'games_rate', 'tm_players', 'tm_league'] as $table) {
             $db->prepare("DELETE FROM $table WHERE user_id = ?")->execute([$userId]);
         }
         $db->prepare('DELETE FROM games_users WHERE id = ?')->execute([$userId]);

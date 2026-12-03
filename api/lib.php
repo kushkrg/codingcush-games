@@ -25,6 +25,13 @@ const GAMES = [
         'max_scores' => [1 => 35400],
         'min_seconds' => 600,
     ],
+    // CodingCush Type Master keeps its progress in games_saves and its weekly league in the
+    // tm_ tables (api/typemaster.php). It posts no scores to games_scores.
+    'typemaster' => [
+        'levels' => 1,
+        'max_scores' => [1 => 0],
+        'min_seconds' => 30,
+    ],
 ];
 const RUN_HOURS = 6;             // a run token is good for this long
 const FACEBOOK_PUBLIC = false;  // switch on once Meta has published the Facebook app (see README)
@@ -401,6 +408,21 @@ const WALLET_RULES = [
         'offline_day' => ['coins' => 500, 'diamonds' => 0],
         'guest' => ['coins' => 2000, 'diamonds' => 0],
         'day' => ['coins' => 25000, 'diamonds' => 0],
+    ],
+    'typemaster' => [
+        // A lesson of three to five minutes pays 5 to 15 coins; quests, chests and the daily
+        // check-in pay 5 to 30 at once; games pay up to 12 a round, eight rounds a day. A
+        // trophy pays 2 diamonds, a streak milestone up to 10, the daily chest 1.
+        'level_coins' => null,
+        'rate' => 0.6, 'burst' => 120, 'multiplier' => 1.0, 'boost' => false,
+        'run_diamonds' => 14, 'diamond_after' => 20,
+        'once' => [
+            // The starting balance of a new learner, once per account (not once per device).
+            'welcome' => ['coins' => 120, 'diamonds' => 8, 'ids' => [1]],
+        ],
+        'offline_day' => ['coins' => 150, 'diamonds' => 0],
+        'guest' => ['coins' => 600, 'diamonds' => 30],
+        'day' => ['coins' => 2500, 'diamonds' => 40],
     ],
 ];
 const WALLET_OP_MAX = ['coins' => 20000, 'diamonds' => 200];   // any one op, either way
