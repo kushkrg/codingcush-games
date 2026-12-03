@@ -522,15 +522,16 @@ game_schema = [
 
 PRIVACY_BODY = """<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Games</a> / Privacy policy</nav>
 <section class="prose" aria-labelledby="pp-h">
-  <h1 id="pp-h">Privacy policy: Vyomastra and CodingCush Games</h1>
+  <h1 id="pp-h">Privacy policy: Vyomastra, Type Master and CodingCush Games</h1>
   <p class="lead">What CodingCush Games stores about you, why, and how to delete it. Last updated __TODAY__.</p>
-  <p>This privacy policy is for the games made by <b>CodingCush</b> and published by <b>Evolvcode Solutions</b> (Evolvcode Solutions Pvt. Ltd., India), the developer named on Google Play. It covers:</p>
+  <p>This privacy policy is for the games and apps made by <b>CodingCush</b> and published by <b>Evolvcode Solutions</b> (Evolvcode Solutions Pvt. Ltd., India), the developer named on Google Play. It covers:</p>
   <ul>
     <li><b>Vyomastra: Space Shooter</b>, the Android app on Google Play (package com.codingcush.vyomastra), and Vyomastra in your browser and for Windows and macOS;</li>
+    <li><b>CodingCush Type Master</b>, the typing tutor: the Android app on Google Play (package com.codingcush.typemaster) and Type Master in your browser;</li>
     <li><b>Devbhoomi Drive</b>, in your browser and as a download;</li>
     <li>the website games.codingcush.com, where these games are played and accounts are kept.</li>
   </ul>
-  <p>All of them share one optional CodingCush Games account. You can play every game as a guest without giving any personal information. The main site codingcush.com has its own policy. Contact: <a href="mailto:evolvcode@gmail.com">evolvcode@gmail.com</a> or the <a href="https://codingcush.com/contact">CodingCush contact page</a>.</p>
+  <p>All of them share one optional CodingCush Games account. You can use every game and app as a guest without giving any personal information. The main site codingcush.com has its own policy. Contact: <a href="mailto:evolvcode@gmail.com">evolvcode@gmail.com</a> or the <a href="https://codingcush.com/contact">CodingCush contact page</a>.</p>
 
   <h2>If you play as a guest</h2>
   <p>Your progress, coins, settings, local scores and any profile details you add are saved only on your device (in your browser, or inside the app). They are not sent to us. Clearing the site data, or uninstalling the app, removes them.</p>
@@ -550,6 +551,15 @@ PRIVACY_BODY = """<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Games<
 
   <h2>Sign in with Google or Facebook</h2>
   <p>If you choose "Continue with Google" or "Continue with Facebook", that company asks your permission and then gives us your <b>email address</b>, your <b>name</b> and your <b>profile picture</b>. We use the email to find or create your account. The name and a small copy of the picture fill in your game profile while it is still empty, and the picture shows next to your scores on the leaderboard; you can change or remove both in the game at any time. We do not receive your password, friends list, other photos or posts, and we never post anything on your behalf. Signing in with the same email by another method opens the same account.</p>
+
+  <h2 id="typemaster">CodingCush Type Master</h2>
+  <p>Type Master works fully as a guest: lessons, streak, games and coins are then kept only on your device. If you sign in with Google, we store with your account:</p>
+  <ul>
+    <li><b>Your typing progress</b>: finished lessons and their stars, total XP, best typing speed, streak and practice days, daily quests, game best scores, items bought with coins, the avatar you built and your settings (sound, daily goal and the like), so they follow you to another device.</li>
+    <li><b>Your weekly league XP</b>. Other learners in your league group see your first name (or username), your avatar and your XP for the week. Nothing else about you is shown.</li>
+    <li><b>Your CodingCush wallet</b>, the same one as in the games.</li>
+  </ul>
+  <p>What you type in lessons is checked on your device and is not sent to us; only the results (XP, accuracy, speed) are. Type Master shows no ads, has no purchases, uses no third-party analytics, and does not ask for your contacts, location, camera or microphone. You can delete your account inside the app: <b>Profile, Settings, Delete my account</b>.</p>
 
   <h2>Devbhoomi Drive: online rooms, travel log and updates</h2>
   <p>In Devbhoomi Drive's online rooms, the other players in your room see your name, character and vehicle, and where you are driving. Text chat and voice chat (only when you switch your microphone on) are passed live through our game server to the players in the same room; the server does not record or keep them. If you sign in, your travel log (places reached, best times, coins and items) is saved with your account. The downloaded app checks this site for a new version when it starts; that check sends no personal information.</p>
@@ -574,7 +584,7 @@ PRIVACY_BODY = """<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Games<
   <p>We never pass your account details (email, name, photo, scores) to Google AdMob.</p>
 
   <h2>Sharing</h2>
-  <p>We do not sell or rent your information. It is stored on our hosting account with Hostinger. The only information visible to others is your pilot name, username, profile photo (if you added one), ship and scores on the leaderboard.</p>
+  <p>We do not sell or rent your information. It is stored on our hosting account with Hostinger. The only information visible to others is your pilot name, username, profile photo (if you added one), ship and scores on the leaderboard, and in Type Master your first name or username, avatar and weekly XP in your league group.</p>
 
   <h2 id="delete">How to delete your account and data</h2>
   <p>The full steps for Vyomastra and the other games, including how to ask without the app, are on the <a href="/delete-account/">delete your account</a> page. In short:</p>
@@ -582,6 +592,7 @@ PRIVACY_BODY = """<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Games<
     <li>Open the game (the Vyomastra app, or the game on this site) and choose <b>Account</b> from the main menu.</li>
     <li>Sign in, then choose <b>Delete my account</b> and confirm.</li>
   </ol>
+  <p>In <b>CodingCush Type Master</b>: open <b>Profile</b>, then <b>Settings</b>, then <b>Delete my account</b>.</p>
   <p>This removes your email, password hash, online save, sign-in tokens and all your leaderboard scores from our server straight away. Progress saved in your browser stays until you clear the site data. If you cannot sign in, email <a href="mailto:evolvcode@gmail.com">evolvcode@gmail.com</a> from the email address of the account, and we will delete it within 7 days. To also remove this site from your Google or Facebook account, use the "apps with access" page in that account's settings.</p>
 
   <h2>Children</h2>
@@ -599,9 +610,9 @@ PRIVACY_BODY = """<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Games<
 
 DELETE_BODY = """<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Games</a> / Delete your account</nav>
 <section class="prose" aria-labelledby="del-h">
-  <h1 id="del-h">Delete your Vyomastra account and data</h1>
-  <p class="lead">For <b>Vyomastra: Space Shooter</b> (Google Play app com.codingcush.vyomastra) and the other CodingCush games, by <b>Evolvcode Solutions</b> (Evolvcode Solutions Pvt. Ltd.), the developer named on Google Play. Last updated __TODAY__.</p>
-  <p>Vyomastra and the other CodingCush games share one optional account. Deleting it deletes it for every game. If you only ever played as a guest, nothing about you is on our server: uninstall the app or clear the site data and it is all gone.</p>
+  <h1 id="del-h">Delete your Vyomastra or Type Master account and data</h1>
+  <p class="lead">For <b>Vyomastra: Space Shooter</b> (Google Play app com.codingcush.vyomastra), <b>CodingCush Type Master</b> (Google Play app com.codingcush.typemaster) and the other CodingCush games, by <b>Evolvcode Solutions</b> (Evolvcode Solutions Pvt. Ltd.), the developer named on Google Play. Last updated __TODAY__.</p>
+  <p>Vyomastra, Type Master and the other CodingCush games share one optional account. Deleting it deletes it for every game. If you only ever played as a guest, nothing about you is on our server: uninstall the app or clear the site data and it is all gone.</p>
 
   <h2>Delete it yourself (straight away)</h2>
   <ol>
@@ -609,15 +620,17 @@ DELETE_BODY = """<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Games</
     <li>Choose <b>Account</b> from the main menu and sign in.</li>
     <li>Choose <b>Delete my account</b> and confirm.</li>
   </ol>
+  <p><b>In CodingCush Type Master</b> (the app, or <a href="/typemaster/">games.codingcush.com/typemaster</a> in any browser): sign in, open <b>Profile</b>, then <b>Settings</b>, then <b>Delete my account</b>, and confirm.</p>
 
   <h2>Or ask us to delete it</h2>
-  <p>If you cannot sign in, email <a href="mailto:evolvcode@gmail.com?subject=Delete%20my%20Vyomastra%20account">evolvcode@gmail.com</a> from the email address of the account, with the subject "Delete my Vyomastra account". We delete it within 7 days and reply to confirm. You can also ask us to delete only some data (for example your profile photo, city, country and age, or your leaderboard scores) and keep the account.</p>
+  <p>If you cannot sign in, email <a href="mailto:evolvcode@gmail.com?subject=Delete%20my%20Vyomastra%20account">evolvcode@gmail.com</a> from the email address of the account, with the subject "Delete my Vyomastra account" (or "Delete my Type Master account"). We delete it within 7 days and reply to confirm. You can also ask us to delete only some data (for example your profile photo, city, country and age, or your leaderboard scores) and keep the account.</p>
 
   <h2>What is deleted</h2>
   <ul>
     <li>Your email address, password hash and sign-in tokens.</li>
     <li>Your pilot name, username, profile photo, city, country and age.</li>
     <li>Your online save: progress, unlocked ships and paints, medals and best scores.</li>
+    <li>Your Type Master progress: lessons, stars, XP, streak, avatar, settings and your place in the weekly league.</li>
     <li>All your scores on the leaderboards.</li>
     <li>Your CodingCush wallet (CC coins and diamonds) and its history.</li>
   </ul>
