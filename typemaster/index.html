@@ -21,6 +21,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="CodingCush Type Master — learn touch typing the fun way with Pengu: short lessons, streaks, leagues and CC Coins.">
   <meta name="theme-color" content="#5B4BD6">
+  <!-- Unique per build (Flutter fills it in, quotes included); boot.js
+       uses it to fetch fresh files after a deploy. -->
+  <meta name="tm-build" content="4161605937">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -50,14 +53,6 @@
 </head>
 <body>
   <div id="splash"><img src="splash_logo.png" alt="CodingCush Type Master"></div>
-  <script>
-    window.addEventListener('flutter-first-frame', function () {
-      var s = document.getElementById('splash');
-      if (!s) return;
-      s.style.opacity = '0';
-      setTimeout(function () { s.remove(); }, 320);
-    });
-  </script>
-  <script src="flutter_bootstrap.js" async></script>
+  <script src="boot.js"></script>
 </body>
 </html>

@@ -36,8 +36,12 @@ if (!window._flutter) {
 }
 _flutter.buildConfig = {"engineRevision":"78fc3012e45889657f72359b005af7beac47ba3d","builds":[{"compileTarget":"dart2js","renderer":"canvaskit","mainJsPath":"main.dart.js"},{}]};
 
-_flutter.loader.load({
-  serviceWorkerSettings: {
-    serviceWorkerVersion: "1342210257"
-  }
-});
+
+// Type Master loads WITHOUT Flutter's caching service worker.
+//
+// That worker serves assets cache-first, so after a new deploy returning
+// visitors could keep an old copy of a file (most visibly the tree-shaken
+// icon font, which made new icons invisible). boot.js removes any worker
+// and cache left behind by earlier builds; ordinary HTTP caching with
+// revalidation (see web/.htaccess) does the rest.
+_flutter.loader.load();
