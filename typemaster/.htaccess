@@ -8,7 +8,7 @@ Options -Indexes
   # --- Caching ---------------------------------------------------------
   # Always revalidate app files (cheap 304s via ETag) so a new build is
   # picked up on the very next visit, including the icon font and art.
-  <FilesMatch "\.(html|js|mjs|json|bin|wasm|otf|ttf|png|jpg|svg|wav|mp3|symbols)$">
+  <FilesMatch "\.(html|js|mjs|json|bin|wasm|otf|ttf|png|ico|jpg|svg|wav|mp3|symbols)$">
     Header set Cache-Control "no-cache"
     Header unset Expires
   </FilesMatch>
