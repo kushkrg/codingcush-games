@@ -9,7 +9,8 @@
  *   save_get  GET  ?game=                        (needs token) -> {save}
  *   save_put  POST {game, name, save}            (needs token)
  *   scores    GET  ?game=&level=&limit=          -> {scores: [{name, ship, score}]}
- *   providers GET                                 -> {google: bool, facebook: bool}
+ *   providers GET                                 -> {google: bool, facebook: bool, google_client_id}
+ *   google_id POST {id_token}                     Android's Google account sheet -> {token, email}
  *   score_put POST {game, level, name, ship, score} (needs token) -> {best}
  *   wallet_get   GET                              (needs token) -> {coins, diamonds}
  *   wallet_sync  POST {game, ops: [{id, coins, diamonds, reason, earn|key}]} (needs token)
@@ -119,7 +120,7 @@ function require_user(PDO $db): int
 
 $action = (string) ($_GET['action'] ?? '');
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-$posts = ['register', 'login', 'logout', 'logout_this', 'save_put', 'score_put', 'wallet_sync', 'play_start', 'run_start', 'tm_sync'];
+$posts = ['register', 'login', 'logout', 'logout_this', 'save_put', 'score_put', 'wallet_sync', 'play_start', 'run_start', 'tm_sync', 'google_id'];
 if (in_array($action, $posts, true) && $method !== 'POST') {
     fail(405, 'Use POST for this action.');
 }
@@ -167,6 +168,73 @@ switch ($action) {
         count_event($db, 'vyomastra', 'login', 0, 'email');
         note_seen($db, (int) $user['id']);
         reply(200, ['token' => start_session($db, (int) $user['id']), 'email' => $email]);
+
+    case 'google_id':
+        // Android's own "Choose an account" sheet hands the app a Google ID token; the app posts
+        // it here. Google is asked whether the token is real and was made for this site
+        // (audience = our Google client id) before any account is found or made.
+        $google = social_providers()['google'] ?? null;
+        if ($google === null) {
+            fail(404, 'Google sign-in is not switched on yet.');
+        }
+        if (too_many_attempts($db)) {
+            fail(429, 'Too many tries. Wait 15 minutes and try again.');
+        }
+        $idToken = (string) (body()['id_token'] ?? '');
+        if (!preg_match('/^[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+$/', $idToken) || strlen($idToken) > 4096) {
+            fail(400, 'Bad sign-in token.');
+        }
+        $check = ($google['endpoints']['tokeninfo'] ?? 'https://oauth2.googleapis.com/tokeninfo') . '?id_token=' . rawurlencode($idToken);
+        $curl = curl_init($check);
+        curl_setopt_array($curl, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 12, CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_HTTPHEADER => ['Accept: application/json']]);
+        $raw = curl_exec($curl);
+        $status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+        curl_close($curl);
+        $person = is_string($raw) ? json_decode($raw, true) : null;
+        if ($status !== 200 || !is_array($person)) {
+            note_attempt($db);
+            fail(401, 'Google did not accept that sign-in. Please try again.');
+        }
+        $issuer = (string) ($person['iss'] ?? '');
+        if (!hash_equals((string) $google['id'], (string) ($person['aud'] ?? ''))
+            || !in_array($issuer, ['accounts.google.com', 'https://accounts.google.com'], true)
+            || (int) ($person['exp'] ?? 0) <= now()) {
+            note_attempt($db);
+            fail(401, 'That sign-in was not made for this app.');
+        }
+        $email = strtolower(trim((string) ($person['email'] ?? '')));
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) {
+            fail(400, 'No email address was shared, so an account could not be made.');
+        }
+        if (($person['email_verified'] ?? false) !== true && ($person['email_verified'] ?? '') !== 'true') {
+            fail(403, 'That Google email address is not verified.');
+        }
+        $query = $db->prepare('SELECT id FROM games_users WHERE email = ?');
+        $query->execute([$email]);
+        $user = $query->fetch();
+        if ($user) {
+            $userId = (int) $user['id'];
+            note_seen($db, $userId);
+            count_event($db, 'typemaster', 'login', 0, 'google_app');
+        } else {
+            if (!settings()['site']['signups_open']) {
+                fail(403, 'New accounts are paused for a while. You can still play without one.');
+            }
+            // No password is ever set for this account: the stored hash is of random bytes nobody knows.
+            $userId = create_user($db, $email, password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT), (string) ($person['name'] ?? ''), 'google');
+            count_event($db, 'typemaster', 'login', 0, 'google_app_new');
+        }
+        // The name and picture Google shares fill in an empty profile, as in oauth.php.
+        $socialName = substr(trim((string) ($person['name'] ?? '')), 0, 80);
+        $pictureUrl = is_string($person['picture'] ?? null) ? (preg_replace('/=s\d+(-c)?$/', '=s256-c', (string) $person['picture']) ?? '') : '';
+        $photo = $pictureUrl !== '' ? photo_from_url($pictureUrl) : '';
+        $db->prepare('UPDATE games_users SET social_name = ?' . ($photo !== '' ? ', social_photo = ?' : '') . ' WHERE id = ?')
+            ->execute($photo !== '' ? [$socialName, $photo, $userId] : [$socialName, $userId]);
+        if ($photo !== '') {
+            $db->prepare("UPDATE games_users SET photo = ? WHERE id = ? AND (photo IS NULL OR photo = '')")->execute([$photo, $userId]);
+        }
+        reply(200, ['token' => start_session($db, $userId), 'email' => $email]);
 
     case 'logout':
         $userId = require_user($db);
@@ -540,7 +608,9 @@ switch ($action) {
         $on = social_providers();
         // Facebook stays hidden until Meta publishes the app (business verification and App Review):
         // until then only the app's own admins could get through.
-        reply(200, ['google' => isset($on['google']), 'facebook' => isset($on['facebook']) && FACEBOOK_PUBLIC]);
+        // google_client_id is the public id the Android app asks Google to make its ID token for.
+        reply(200, ['google' => isset($on['google']), 'facebook' => isset($on['facebook']) && FACEBOOK_PUBLIC,
+            'google_client_id' => isset($on['google']) ? (string) $on['google']['id'] : '']);
 
     default:
         fail(404, 'Unknown action.');
