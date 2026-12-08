@@ -108,6 +108,11 @@ def main():
         s, b = call(base, "google_id", {"id_token": token(good)})
         check("signing in again reuses the account", s == 200 and b.get("email") == "learner@example.com" and b.get("token") != first)
 
+        s, b = call(base, "google_id", {"id_token": token(good), "game": "vyomastra"})
+        check("Vyomastra signs in to the same account", s == 200 and b.get("email") == "learner@example.com")
+        s, b = call(base, "google_id", {"id_token": token(good), "game": "no-such-game"})
+        check("an unknown game name does not stop a sign-in", s == 200 and b.get("email") == "learner@example.com")
+
         s, _ = call(base, "google_id", {"id_token": token(dict(good, aud="someone-else.apps.googleusercontent.com"))})
         check("a token made for another app is refused", s == 401)
         s, _ = call(base, "google_id", {"id_token": token(dict(good, exp=int(time.time()) - 5))})

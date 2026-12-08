@@ -10,7 +10,7 @@
  *   save_put  POST {game, name, save}            (needs token)
  *   scores    GET  ?game=&level=&limit=          -> {scores: [{name, ship, score}]}
  *   providers GET                                 -> {google: bool, facebook: bool, google_client_id}
- *   google_id POST {id_token}                     Android's Google account sheet -> {token, email}
+ *   google_id POST {id_token, game?}              Android's Google account sheet -> {token, email}
  *   score_put POST {game, level, name, ship, score} (needs token) -> {best}
  *   wallet_get   GET                              (needs token) -> {coins, diamonds}
  *   wallet_sync  POST {game, ops: [{id, coins, diamonds, reason, earn|key}]} (needs token)
@@ -180,7 +180,13 @@ switch ($action) {
         if (too_many_attempts($db)) {
             fail(429, 'Too many tries. Wait 15 minutes and try again.');
         }
-        $idToken = (string) (body()['id_token'] ?? '');
+        $in = body();
+        $idToken = (string) ($in['id_token'] ?? '');
+        // Which app asked (Type Master sends nothing, so it stays the default): only for the counters.
+        $fromGame = (string) ($in['game'] ?? 'typemaster');
+        if (!isset(GAMES[$fromGame])) {
+            $fromGame = 'typemaster';
+        }
         if (!preg_match('/^[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+$/', $idToken) || strlen($idToken) > 4096) {
             fail(400, 'Bad sign-in token.');
         }
@@ -216,14 +222,14 @@ switch ($action) {
         if ($user) {
             $userId = (int) $user['id'];
             note_seen($db, $userId);
-            count_event($db, 'typemaster', 'login', 0, 'google_app');
+            count_event($db, $fromGame, 'login', 0, 'google_app');
         } else {
             if (!settings()['site']['signups_open']) {
                 fail(403, 'New accounts are paused for a while. You can still play without one.');
             }
             // No password is ever set for this account: the stored hash is of random bytes nobody knows.
             $userId = create_user($db, $email, password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT), (string) ($person['name'] ?? ''), 'google');
-            count_event($db, 'typemaster', 'login', 0, 'google_app_new');
+            count_event($db, $fromGame, 'login', 0, 'google_app_new');
         }
         // The name and picture Google shares fill in an empty profile, as in oauth.php.
         $socialName = substr(trim((string) ($person['name'] ?? '')), 0, 80);
