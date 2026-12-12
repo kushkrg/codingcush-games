@@ -536,6 +536,7 @@ PRIVACY_BODY = """<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Games<
   <ul>
     <li><b>Vyomastra: Space Shooter</b>, the Android app on Google Play (package com.codingcush.vyomastra), and Vyomastra in your browser and for Windows and macOS;</li>
     <li><b>CodingCush Type Master</b>, the typing tutor: the Android app on Google Play (package com.codingcush.typemaster) and Type Master in your browser;</li>
+    <li><b>Mindquiver</b>, the arrow puzzle: the Android app on Google Play (package com.codingcush.mindquiver) and Mindquiver in your browser;</li>
     <li><b>Devbhoomi Drive</b>, in your browser and as a download;</li>
     <li>the website games.codingcush.com, where these games are played and accounts are kept.</li>
   </ul>
@@ -559,6 +560,9 @@ PRIVACY_BODY = """<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Games<
 
   <h2>Sign in with Google or Facebook</h2>
   <p>If you choose "Continue with Google" or "Continue with Facebook", that company asks your permission and then gives us your <b>email address</b>, your <b>name</b> and your <b>profile picture</b>. We use the email to find or create your account. The name and a small copy of the picture fill in your game profile while it is still empty, and the picture shows next to your scores on the leaderboard; you can change or remove both in the game at any time. We do not receive your password, friends list, other photos or posts, and we never post anything on your behalf. Signing in with the same email by another method opens the same account.</p>
+
+  <h2 id="mindquiver">Mindquiver</h2>
+  <p>Mindquiver, the arrow puzzle (the Android app on Google Play, package com.codingcush.mindquiver, and Mindquiver in your browser), has no accounts and sends nothing to us. Your stars, Brain Power and settings are kept only on your device, and they are gone when you uninstall the app or clear the site data. Mindquiver shows no ads, has no purchases, uses no analytics, does not use the internet while you play the app, and asks for no permission other than vibration. If accounts, a leaderboard or ads are added later, this page will say so before they are switched on.</p>
 
   <h2 id="typemaster">CodingCush Type Master</h2>
   <p>Type Master works fully as a guest: lessons, streak, games and coins are then kept only on your device. If you sign in with Google, we store with your account:</p>
