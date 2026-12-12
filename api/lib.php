@@ -79,6 +79,111 @@ function data_folder(): string
     return $folder;
 }
 
+// Sign in with Apple (the iPhone and iPad apps). The app's identity token is checked against
+// Apple's public keys: no secret is needed for that. Audiences are the apps' bundle ids.
+const APPLE_ISSUER = 'https://appleid.apple.com';
+const APPLE_AUDIENCES = ['com.codingcush.vyomastra'];
+const APPLE_KEYS_URL = 'https://appleid.apple.com/auth/keys';
+
+/** Base64url to bytes ('' for bad input). */
+function b64url_decode(string $text): string
+{
+    $bytes = base64_decode(strtr($text, '-_', '+/') . str_repeat('=', (4 - strlen($text) % 4) % 4), true);
+    return $bytes === false ? '' : $bytes;
+}
+
+/** A PEM public key from an RSA JWK's modulus and exponent (both base64url). */
+function rsa_jwk_to_pem(string $n, string $e): string
+{
+    $mod = b64url_decode($n);
+    $exp = b64url_decode($e);
+    if ($mod === '' || $exp === '') {
+        return '';
+    }
+    $len = static function (int $size): string {
+        if ($size < 0x80) {
+            return chr($size);
+        }
+        $bytes = ltrim(pack('N', $size), "\0");
+        return chr(0x80 | strlen($bytes)) . $bytes;
+    };
+    $int = static function (string $raw) use ($len): string {
+        if (ord($raw[0]) > 0x7f) {
+            $raw = "\0" . $raw;   // keep the number positive
+        }
+        return "\x02" . $len(strlen($raw)) . $raw;
+    };
+    $rsa = $int($mod) . $int($exp);
+    $rsa = "\x30" . $len(strlen($rsa)) . $rsa;
+    $bits = "\x03" . $len(strlen($rsa) + 1) . "\0" . $rsa;
+    $algo = "\x30\x0d\x06\x09\x2a\x86\x48\x86\xf7\x0d\x01\x01\x01\x05\x00";   // rsaEncryption, NULL
+    $der = "\x30" . $len(strlen($algo . $bits)) . $algo . $bits;
+    return "-----BEGIN PUBLIC KEY-----\n" . chunk_split(base64_encode($der), 64, "\n") . "-----END PUBLIC KEY-----\n";
+}
+
+/** Apple's signing keys (kid => PEM), kept for a day; fetched again at once for an unknown kid. */
+function apple_keys(bool $fresh = false): array
+{
+    $cache = data_folder() . '/apple_keys.json';
+    $url = (string) (site_config()['apple']['keys_url'] ?? APPLE_KEYS_URL);
+    if (!$fresh && is_file($cache) && filemtime($cache) > now() - 86400) {
+        $keys = json_decode((string) file_get_contents($cache), true);
+        if (is_array($keys) && $keys !== []) {
+            return $keys;
+        }
+    }
+    $curl = curl_init($url);
+    curl_setopt_array($curl, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 12, CURLOPT_FOLLOWLOCATION => false]);
+    $raw = curl_exec($curl);
+    curl_close($curl);
+    $set = is_string($raw) ? json_decode($raw, true) : null;
+    $keys = [];
+    foreach ((array) ($set['keys'] ?? []) as $key) {
+        if (is_array($key) && ($key['kty'] ?? '') === 'RSA' && isset($key['kid'], $key['n'], $key['e'])) {
+            $pem = rsa_jwk_to_pem((string) $key['n'], (string) $key['e']);
+            if ($pem !== '') {
+                $keys[(string) $key['kid']] = $pem;
+            }
+        }
+    }
+    if ($keys !== []) {
+        @file_put_contents($cache, json_encode($keys));
+    }
+    return $keys;
+}
+
+/**
+ * The claims of an Apple identity token, or null when it is not a real, current token made by
+ * Apple for one of our apps (signature RS256 with Apple's key, issuer, audience, expiry).
+ */
+function apple_token_claims(string $token): ?array
+{
+    $parts = explode('.', $token);
+    if (count($parts) !== 3 || strlen($token) > 4096) {
+        return null;
+    }
+    $head = json_decode(b64url_decode($parts[0]), true);
+    $claims = json_decode(b64url_decode($parts[1]), true);
+    $signature = b64url_decode($parts[2]);
+    if (!is_array($head) || !is_array($claims) || $signature === '' || ($head['alg'] ?? '') !== 'RS256') {
+        return null;
+    }
+    $kid = (string) ($head['kid'] ?? '');
+    $keys = apple_keys();
+    if (!isset($keys[$kid])) {
+        $keys = apple_keys(true);
+    }
+    if (!isset($keys[$kid]) || openssl_verify($parts[0] . '.' . $parts[1], $signature, $keys[$kid], OPENSSL_ALGO_SHA256) !== 1) {
+        return null;
+    }
+    $audiences = (array) (site_config()['apple']['audiences'] ?? APPLE_AUDIENCES);
+    if (($claims['iss'] ?? '') !== APPLE_ISSUER || !in_array((string) ($claims['aud'] ?? ''), $audiences, true)
+        || (int) ($claims['exp'] ?? 0) <= now()) {
+        return null;
+    }
+    return $claims;
+}
+
 /** Sign-in providers that have keys in config.php: ['google' => ['id' => ..., 'secret' => ...], ...]. */
 function social_providers(): array
 {

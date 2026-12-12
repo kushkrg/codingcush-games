@@ -11,6 +11,7 @@
  *   scores    GET  ?game=&level=&limit=          -> {scores: [{name, ship, score}]}
  *   providers GET                                 -> {google: bool, facebook: bool, google_client_id}
  *   google_id POST {id_token, game?}              Android's Google account sheet -> {token, email}
+ *   apple_id  POST {identity_token, name?, game?} Sign in with Apple (iPhone/iPad) -> {token, email}
  *   score_put POST {game, level, name, ship, score} (needs token) -> {best}
  *   wallet_get   GET                              (needs token) -> {coins, diamonds}
  *   wallet_sync  POST {game, ops: [{id, coins, diamonds, reason, earn|key}]} (needs token)
@@ -239,6 +240,52 @@ switch ($action) {
             ->execute($photo !== '' ? [$socialName, $photo, $userId] : [$socialName, $userId]);
         if ($photo !== '') {
             $db->prepare("UPDATE games_users SET photo = ? WHERE id = ? AND (photo IS NULL OR photo = '')")->execute([$photo, $userId]);
+        }
+        reply(200, ['token' => start_session($db, $userId), 'email' => $email]);
+
+    case 'apple_id':
+        // Sign in with Apple from the iPhone and iPad app: the app posts Apple's identity token
+        // (and, the first time only, the name the player shared). The token's signature is checked
+        // against Apple's public keys before any account is found or made.
+        if (too_many_attempts($db)) {
+            fail(429, 'Too many tries. Wait 15 minutes and try again.');
+        }
+        $in = body();
+        $fromGame = (string) ($in['game'] ?? 'vyomastra');
+        if (!isset(GAMES[$fromGame])) {
+            $fromGame = 'vyomastra';
+        }
+        $claims = apple_token_claims((string) ($in['identity_token'] ?? ''));
+        if ($claims === null) {
+            note_attempt($db);
+            fail(401, 'Apple did not accept that sign-in. Please try again.');
+        }
+        $email = strtolower(trim((string) ($claims['email'] ?? '')));
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) {
+            fail(400, 'No email address was shared, so an account could not be made.');
+        }
+        $verified = $claims['email_verified'] ?? true;
+        if ($verified !== true && $verified !== 'true') {
+            fail(403, 'That Apple email address is not verified.');
+        }
+        $givenName = substr(trim((string) ($in['name'] ?? '')), 0, 80);
+        $query = $db->prepare('SELECT id FROM games_users WHERE email = ?');
+        $query->execute([$email]);
+        $user = $query->fetch();
+        if ($user) {
+            $userId = (int) $user['id'];
+            note_seen($db, $userId);
+            count_event($db, $fromGame, 'login', 0, 'apple_app');
+        } else {
+            if (!settings()['site']['signups_open']) {
+                fail(403, 'New accounts are paused for a while. You can still play without one.');
+            }
+            // No password is ever set for this account: the stored hash is of random bytes nobody knows.
+            $userId = create_user($db, $email, password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT), $givenName, 'apple');
+            count_event($db, $fromGame, 'login', 0, 'apple_app_new');
+        }
+        if ($givenName !== '') {
+            $db->prepare("UPDATE games_users SET social_name = ? WHERE id = ? AND (social_name IS NULL OR social_name = '')")->execute([$givenName, $userId]);
         }
         reply(200, ['token' => start_session($db, $userId), 'email' => $email]);
 

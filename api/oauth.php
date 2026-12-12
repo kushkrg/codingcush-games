@@ -6,6 +6,8 @@
  *   /api/oauth.php?provider=google&pair=<hex>               the same from the Android, Windows or Mac app:
  *                                                          the browser ends on a "signed in" page and the
  *                                                          app collects the session with action=pair_take
+ *   ...&pair=<hex>&app=vyomastra                           the same from the iPhone app's sign-in sheet: the end
+ *                                                          is a redirect to vyomastra://signed-in, which closes it
  *   /api/oauth.php?code=...&state=...                      the provider sends the browser back here
  *
  * On return the server swaps the code for the player's email, finds or creates
@@ -44,6 +46,11 @@ header('Referrer-Policy: no-referrer');
 $memo = json_decode((string) ($_COOKIE[COOKIE] ?? ''), true);
 $pairWanted = isset($_GET['provider']) ? (string) ($_GET['pair'] ?? '') : (is_array($memo) ? (string) ($memo['q'] ?? '') : '');
 define('PAIR', preg_match('/^[a-f0-9]{32,64}$/', $pairWanted) ? $pairWanted : '');
+// APP_RETURN: an iPhone app that opened the sign-in in its own sign-in sheet (ASWebAuthenticationSession)
+// is sent back to its address scheme at the end, which closes the sheet. Only known schemes.
+const APP_SCHEMES = ['vyomastra'];
+$appWanted = isset($_GET['provider']) ? (string) ($_GET['app'] ?? '') : (is_array($memo) ? (string) ($memo['a'] ?? '') : '');
+define('APP_RETURN', PAIR !== '' && in_array($appWanted, APP_SCHEMES, true) ? $appWanted : '');
 
 function safe_back(mixed $value): string
 {
@@ -68,9 +75,14 @@ function give_up(string $back, string $message): never
 }
 
 /** The page the browser shows when the sign-in was started from the app. */
-function app_page(string $title, string $text): never
+function app_page(string $title, string $text, bool $ok = false): never
 {
     setcookie(COOKIE, '', ['expires' => 1, 'path' => '/api/', 'httponly' => true, 'samesite' => 'Lax']);
+    if (APP_RETURN !== '') {
+        // The app's sign-in sheet closes on this address; the app then collects the session with pair_take.
+        header('Location: ' . APP_RETURN . '://signed-in?' . http_build_query(['ok' => $ok ? '1' : '0', 'message' => $ok ? '' : $text]), true, 302);
+        exit;
+    }
     header('Content-Type: text/html; charset=utf-8');
     $t = htmlspecialchars($title, ENT_QUOTES);
     $x = htmlspecialchars($text, ENT_QUOTES);
@@ -124,7 +136,7 @@ if (isset($_GET['provider'])) {
         give_up($back, 'That sign-in is not switched on yet.');
     }
     $state = bin2hex(random_bytes(16));
-    setcookie(COOKIE, json_encode(['p' => $name, 's' => $state, 'b' => $back, 'q' => PAIR]), [
+    setcookie(COOKIE, json_encode(['p' => $name, 's' => $state, 'b' => $back, 'q' => PAIR, 'a' => APP_RETURN]), [
         'expires' => now() + 600, 'path' => '/api/', 'secure' => $secure, 'httponly' => true, 'samesite' => 'Lax',
     ]);
     $ends = array_merge(ENDPOINTS[$name], $providers[$name]['endpoints'] ?? []);
@@ -206,6 +218,6 @@ if (PAIR !== '') {
     $db->prepare('DELETE FROM games_pairs WHERE pair_hash = ? OR expires_at < ?')->execute([hash('sha256', PAIR), now()]);
     $db->prepare('INSERT INTO games_pairs (pair_hash, token, email, expires_at) VALUES (?, ?, ?, ?)')
         ->execute([hash('sha256', PAIR), $session, $email, now() + 600]);
-    app_page('You are signed in', 'Go back to the game or app you came from: it picks up your account by itself in a moment. You can close this page.');
+    app_page('You are signed in', 'Go back to the game or app you came from: it picks up your account by itself in a moment. You can close this page.', true);
 }
 finish($back, ['vy_token' => $session, 'vy_email' => $email]);
