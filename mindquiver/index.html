@@ -13,7 +13,7 @@ html, body, #canvas {
 
 body {
 	color: white;
-	background-color: #171C26;
+	background-color: #EFEADF;
 	overflow: hidden;
 	touch-action: none;
 }
@@ -38,7 +38,7 @@ body {
 }
 
 #status {
-	background-color: #171C26;
+	background-color: #EFEADF;
 	display: flex;
 	flex-direction: column;
 	justify-content: center;
@@ -80,17 +80,20 @@ body {
 	border: 0;
 	border-radius: 4px;
 	overflow: hidden;
-	background: #2A3140;
+	background: #DDD5C3;
 }
-#status-progress::-webkit-progress-bar { background: #2A3140; }
-#status-progress::-webkit-progress-value { background: #5CC8C2; }
-#status-progress::-moz-progress-bar { background: #5CC8C2; }
+#status-progress::-webkit-progress-bar { background: #DDD5C3; }
+#status-progress::-webkit-progress-value { background: #1A7575; }
+#status-progress::-moz-progress-bar { background: #1A7575; }
 
 /* The loading screen: the mark, the name, and the bar. The mark's arrows breathe while
    the game downloads; the game's own animated splash takes over when it is ready. */
 #mq-mark { width: min(34vw, 150px); height: auto; animation: mq-breathe 1.6s ease-in-out infinite; }
-#mq-name { font: 600 28px/1.2 system-ui, 'Segoe UI', Roboto, Arial, sans-serif; color: #EDEAE0; margin-top: 18px; letter-spacing: 0.5px; }
-#mq-load { font: 400 14px/1.2 system-ui, 'Segoe UI', Roboto, Arial, sans-serif; color: #8E96A6; margin-top: 12px; }
+@font-face { font-family: 'Baloo 2'; src: url(baloo2-latin.woff2) format('woff2'); font-weight: 400 800; font-display: swap; }
+#mq-mark { border-radius: 23%; }
+#mq-name { font: 800 38px/1.1 'Baloo 2', ui-rounded, system-ui, sans-serif; color: #2B2F36; margin-top: 18px; }
+#mq-name span { color: #1A7575; }
+#mq-load { font: 600 15px/1.2 'Baloo 2', ui-rounded, system-ui, sans-serif; color: #5F6773; margin-top: 12px; }
 @keyframes mq-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
 
 #status-notice {
@@ -122,7 +125,7 @@ body {
 
 		<div id="status">
 			<img id="mq-mark" src="index.icon.png" alt="">
-			<div id="mq-name">Mindquiver</div>
+			<div id="mq-name">Mind<span>quiver</span></div>
 			<progress id="status-progress"></progress>
 			<div id="mq-load">Loading…</div>
 			<div id="status-notice"></div>
@@ -130,7 +133,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":300892,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":372556,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
