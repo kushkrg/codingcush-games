@@ -325,6 +325,14 @@ home_body = f"""
         <ul class="chips"><li>Typing</li><li>Browser</li><li>Streaks &amp; leagues</li></ul>
       </div>
     </a>
+    <a class="card" href="/mindquiver/">
+      <img src="/assets/mindquiver-480.webp" width="480" height="270" alt="" loading="lazy" decoding="async">
+      <div class="body">
+        <h3>Mindquiver</h3>
+        <p>An arrow puzzle: tap the arrows out in the right order. 165 levels, each on its own picture (a heart, a fox, a cottage), a Mind Map that lights up as you go, and a calm Zen mode. Early test build.</p>
+        <ul class="chips"><li>Puzzle</li><li>Browser</li><li>165 levels</li></ul>
+      </div>
+    </a>
     <div class="card soon"><div><h3>More games on the way</h3><p>New games appear here as they are finished.</p></div></div>
   </div>
 </section>
@@ -357,7 +365,7 @@ home_body = f"""
 home_schema = [
     {"@type": "WebSite", "@id": SITE + "/#site", "url": SITE + "/", "name": "CodingCush Games", "description": "Free browser games made with the Godot engine.", "publisher": {"@id": ORG["@id"]}, "inLanguage": "en"},
     ORG,
-    {"@type": "ItemList", "name": "Games", "itemListElement": [{"@type": "ListItem", "position": 1, "url": SITE + "/devbhoomi-drive/", "name": "Devbhoomi Drive"}, {"@type": "ListItem", "position": 2, "url": SITE + "/vyomastra/", "name": "Vyomastra"}, {"@type": "ListItem", "position": 3, "url": SITE + "/typemaster/", "name": "CodingCush Type Master"}]},
+    {"@type": "ItemList", "name": "Games", "itemListElement": [{"@type": "ListItem", "position": 1, "url": SITE + "/devbhoomi-drive/", "name": "Devbhoomi Drive"}, {"@type": "ListItem", "position": 2, "url": SITE + "/vyomastra/", "name": "Vyomastra"}, {"@type": "ListItem", "position": 3, "url": SITE + "/typemaster/", "name": "CodingCush Type Master"}, {"@type": "ListItem", "position": 4, "url": SITE + "/mindquiver/", "name": "Mindquiver"}]},
     {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in HOME_FAQ]},
 ]
 
@@ -759,7 +767,7 @@ ADMIN_HOME = "https://codingcush.com/admin/games"
     "background_color": "#070b1a", "theme_color": "#070b1a",
     "icons": [{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"}]}, indent=1))
 (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin/\n\nSitemap: {SITE}/sitemap.xml\n")
-urls = ["/", "/devbhoomi-drive/", "/vyomastra/", "/privacy/", "/delete-account/", "/vyomastra-mini/", "/vyomastra-mini/privacy/"]
+urls = ["/", "/devbhoomi-drive/", "/vyomastra/", "/privacy/", "/delete-account/", "/vyomastra-mini/", "/vyomastra-mini/privacy/", "/mindquiver/"]
 (OUT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     + "".join(f"  <url><loc>{SITE}{u}</loc><lastmod>{TODAY}</lastmod></url>\n" for u in urls) + "</urlset>\n")
 (OUT / "llms.txt").write_text(f"""# CodingCush Games
@@ -770,6 +778,7 @@ urls = ["/", "/devbhoomi-drive/", "/vyomastra/", "/privacy/", "/delete-account/"
 
 - [Devbhoomi Drive]({SITE}/devbhoomi-drive/): free 3D driving game on the real mountain road from Kathgodam to Nainital (National Highway 109, 33.9 km, 14 hairpin bends) in Uttarakhand, India, built from SRTM elevation data and OpenStreetMap. Play it in the browser at {SITE}/devbhoomi/ or download it for Android (APK), Windows and macOS (version {DD["version"]}; the apps update themselves). Not a race: drive at your own pace. {" ".join(t + ": " + re.sub("<[^>]+>", "", d) for t, d in DD["features"])}
 - [Vyomastra]({SITE}/vyomastra/): free vertical space shooter. Five weapons (Blaster, Rapid, Heavy, Wide, Pierce), boss fights, six ships (Arrow, Bulwark, Wisp, Garuda, Vajra, Agni) each with five upgrades (fire rate, firepower, shield, magnet, engine), 14 paint colours, a daily reward wheel, coins and diamonds, global leaderboard. Plays with touch, mouse, keyboard or gamepad. Fourteen levels are playable (Low Orbit, Rock Belt, Ice Moon, Storm Giant, The Hive, Scrap Sea, Armada, The Core, Black Sun, Prism Nebula, Warp Rift, Leviathan Reef, Iron Citadel and Brahmand Gate). In Rock Belt, large asteroids cannot be destroyed and must be dodged. In Ice Moon, frost shots freeze the ship (slower movement and firing) instead of costing a life; a second freeze while frozen costs a life. In Storm Giant, gusts of wind push the ship sideways and lightning strikes a column of the screen about a second after a flickering warning line appears. In The Hive, captured pilots drift down wrapped in green webs: shooting or touching the web frees them for score and coins, and every third rescue drops an extra life. In Scrap Sea, a cargo ship flies ahead of the player: raiders line up above it and dive, scrap dents it and snipers fire yellow shots at it; if its hull reaches zero the mission is lost, and the hull slowly repairs itself when left alone. In Armada, every enemy that leaves the bottom of the screen alive weakens a defence line of 12 points (a frigate costs 3); at zero the mission is lost. Two computer-flown wingmen fly beside the player and fire with them. In The Core, the final boss cannot be damaged while shield nodes circle it; destroying every node opens it for about eight seconds, after which the nodes return, one more each time (up to five). It has three stages that add frost, lightning, spiral fire, wind and mites. In Black Sun, phantoms fade out of sight and cannot be hit while cloaked, lancers stop and fire a beam straight down after a red warning line, gravity pulls the ship toward the eclipsed sun, and the boss Rahu adds rings, summoned phantoms and three-way beam sweeps in its last stage. In Prism Nebula, reflectors bounce shots back while their mirror is shut, and the boss Mayavi hides among copies of itself; only the real one glows, and a copy shatters into a ring of shots when hit. In Warp Rift, a red arrow at the bottom edge warns of an ambusher coming up from behind, blinkers jump to a marked ring, and the boss Kaal Chakra sweeps clock hands of fire, makes bubbles of slow time and fires rings that rewind back to it. In Leviathan Reef, spore pods burst into seeking seedlings, jellies split in two, and the sea-dragon boss Makara's head is armoured while more than two of its seven body segments live. In Iron Citadel, bastions track the ship with twin cannon, minelayers drop mines that blink red and burst, and the boss Tripura is shielded until its three flying cities are destroyed. In Brahmand Gate, tether pairs carry a beam between them that hurts once it glows, guardians are shielded by orbiting orbs, and the final boss Mahasura mirrors the ship's position and uses the attacks of earlier bosses.
+- [Mindquiver]({SITE}/mindquiver/): free arrow puzzle (early test build, browser). Every arrow leaves the board in the direction it points if its way is clear; tap them out in the right order with three lives. 165 levels, 13 puzzles each, every level on a board cut to its own picture; a Mind Map of 33 zones, stars and Brain Power ranks, a time to beat for the third star, pinch to zoom, a Zen mode with no lives, and settings for sound, vibration, theme and language (English, Hinglish, Spanish, French, German). Progress is saved in the browser; no account yet.
 
 ## Facts
 
