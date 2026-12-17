@@ -263,7 +263,7 @@ def page(path, title, description, body, schema, preload="", og="/assets/vyomast
 <div class="wrap">
 <header class="top">
   <a class="brand" href="/">CODING<span>CUSH</span> GAMES</a>
-  <nav aria-label="Main"><a href="/#games">Games</a><a href="/#leaderboard">Leaderboard</a><a href="https://codingcush.com/">Tutorials</a></nav>
+  <nav aria-label="Main"><a href="/#games">Games</a><a href="/#apps">Apps</a><a href="/#leaderboard">Leaderboard</a><a href="https://codingcush.com/">Tutorials</a></nav>
 </header>
 <main id="main">
 {body}
@@ -337,6 +337,20 @@ home_body = f"""
   </div>
 </section>
 
+<section id="apps" aria-labelledby="apps-h">
+  <h2 id="apps-h">Apps</h2>
+  <div class="grid">
+    <a class="card" href="https://play.google.com/store/apps/details?id=com.w3converter.app" rel="noopener">
+      <img src="/assets/w3converter-480.webp" width="480" height="270" alt="" loading="lazy" decoding="async">
+      <div class="body">
+        <h3>W3Converter: Offline PDF Tools</h3>
+        <p>Scan documents, turn photos into PDFs, merge, split, organise, compress, sign and lock PDFs. Everything happens on your phone: no upload, no account.</p>
+        <ul class="chips"><li>PDF tools</li><li>Android · Google Play</li><li>Works offline</li></ul>
+      </div>
+    </a>
+  </div>
+</section>
+
 <section id="leaderboard" aria-labelledby="board-h">
   <h2 id="board-h">Leaderboard</h2>
   <div class="cols">
@@ -366,6 +380,7 @@ home_schema = [
     {"@type": "WebSite", "@id": SITE + "/#site", "url": SITE + "/", "name": "CodingCush Games", "description": "Free browser games made with the Godot engine.", "publisher": {"@id": ORG["@id"]}, "inLanguage": "en"},
     ORG,
     {"@type": "ItemList", "name": "Games", "itemListElement": [{"@type": "ListItem", "position": 1, "url": SITE + "/devbhoomi-drive/", "name": "Devbhoomi Drive"}, {"@type": "ListItem", "position": 2, "url": SITE + "/vyomastra/", "name": "Vyomastra"}, {"@type": "ListItem", "position": 3, "url": SITE + "/typemaster/", "name": "CodingCush Type Master"}, {"@type": "ListItem", "position": 4, "url": SITE + "/mindquiver/", "name": "Mindquiver"}]},
+    {"@type": "MobileApplication", "name": "W3Converter: Offline PDF Tools", "operatingSystem": "Android", "applicationCategory": "UtilitiesApplication", "url": "https://play.google.com/store/apps/details?id=com.w3converter.app", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "Evolvcode Solutions"}},
     {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in HOME_FAQ]},
 ]
 
@@ -530,13 +545,14 @@ game_schema = [
 
 PRIVACY_BODY = """<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Games</a> / Privacy policy</nav>
 <section class="prose" aria-labelledby="pp-h">
-  <h1 id="pp-h">Privacy policy: Vyomastra, Type Master and CodingCush Games</h1>
+  <h1 id="pp-h">Privacy policy: Vyomastra, Type Master, W3Converter and CodingCush Games</h1>
   <p class="lead">What CodingCush Games stores about you, why, and how to delete it. Last updated __TODAY__.</p>
   <p>This privacy policy is for the games and apps made by <b>CodingCush</b> and published by <b>Evolvcode Solutions</b> (Evolvcode Solutions Pvt. Ltd., India), the developer named on Google Play. It covers:</p>
   <ul>
     <li><b>Vyomastra: Space Shooter</b>, the Android app on Google Play (package com.codingcush.vyomastra), and Vyomastra in your browser and for Windows and macOS;</li>
     <li><b>CodingCush Type Master</b>, the typing tutor: the Android app on Google Play (package com.codingcush.typemaster) and Type Master in your browser;</li>
     <li><b>Mindquiver</b>, the arrow puzzle: the Android app on Google Play (package com.codingcush.mindquiver) and Mindquiver in your browser;</li>
+    <li><b>W3Converter: Offline PDF Tools</b>, the Android app on Google Play (package com.w3converter.app);</li>
     <li><b>Devbhoomi Drive</b>, in your browser and as a download;</li>
     <li>the website games.codingcush.com, where these games are played and accounts are kept.</li>
   </ul>
@@ -563,6 +579,19 @@ PRIVACY_BODY = """<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Games<
 
   <h2 id="mindquiver">Mindquiver</h2>
   <p>Mindquiver, the arrow puzzle (the Android app on Google Play, package com.codingcush.mindquiver, and Mindquiver in your browser), has no accounts and sends nothing to us. Your stars, Brain Power and settings are kept only on your device, and they are gone when you uninstall the app or clear the site data. Mindquiver shows no ads, has no purchases, uses no analytics, does not use the internet while you play the app, and asks for no permission other than vibration. If accounts, a leaderboard or ads are added later, this page will say so before they are switched on.</p>
+
+  <h2 id="w3converter">W3Converter: Offline PDF Tools</h2>
+  <p>W3Converter (the Android app on Google Play, package com.w3converter.app) works entirely on your phone. It has no accounts, and it does not have the internet permission, so it cannot send your documents, photos, signature or anything else to us or to anyone. Nothing you open, scan or make in it is collected.</p>
+  <ul>
+    <li><b>Files you open or share into the app</b> are copied into the app's private storage so the tools can work on them. These copies are removed automatically after a day.</li>
+    <li><b>Files you make</b> (merged, compressed, signed and so on) stay in the app's Files tab until you delete them or uninstall the app. They leave the app only when you choose Share, Open in another app or Save to phone.</li>
+    <li><b>Your signature</b>, if you create one, is saved inside the app so you can use it again. It is never shared on its own.</li>
+    <li><b>Passwords</b> you type to lock or unlock a PDF are used only for that file and are never saved.</li>
+    <li><b>The document scanner</b> is provided by Google Play services (Google ML Kit). It runs on your phone and gives the app only the finished PDF; Google's own <a href="https://policies.google.com/privacy">privacy policy</a> covers Google Play services.</li>
+    <li><b>Update checks</b> ask the Google Play Store app on your phone whether a newer version exists. Nothing about you or your files is part of that check.</li>
+    <li>The app is excluded from cloud backups and phone-to-phone transfer, so your documents are not copied off the phone that way either.</li>
+  </ul>
+  <p>W3Converter shows no ads, has no purchases and uses no analytics in this version. If ads are added later, this page will say so, and the app will ask for your consent where the law requires it, before they are switched on. To remove everything W3Converter keeps, delete files in its Files tab or uninstall the app.</p>
 
   <h2 id="typemaster">CodingCush Type Master</h2>
   <p>Type Master works fully as a guest: lessons, streak, games and coins are then kept only on your device. If you sign in with Google, we store with your account:</p>
@@ -783,6 +812,10 @@ urls = ["/", "/devbhoomi-drive/", "/vyomastra/", "/privacy/", "/delete-account/"
 - [Devbhoomi Drive]({SITE}/devbhoomi-drive/): free 3D driving game on the real mountain road from Kathgodam to Nainital (National Highway 109, 33.9 km, 14 hairpin bends) in Uttarakhand, India, built from SRTM elevation data and OpenStreetMap. Play it in the browser at {SITE}/devbhoomi/ or download it for Android (APK), Windows and macOS (version {DD["version"]}; the apps update themselves). Not a race: drive at your own pace. {" ".join(t + ": " + re.sub("<[^>]+>", "", d) for t, d in DD["features"])}
 - [Vyomastra]({SITE}/vyomastra/): free vertical space shooter. Five weapons (Blaster, Rapid, Heavy, Wide, Pierce), boss fights, six ships (Arrow, Bulwark, Wisp, Garuda, Vajra, Agni) each with five upgrades (fire rate, firepower, shield, magnet, engine), 14 paint colours, a daily reward wheel, coins and diamonds, global leaderboard. Plays with touch, mouse, keyboard or gamepad. Fourteen levels are playable (Low Orbit, Rock Belt, Ice Moon, Storm Giant, The Hive, Scrap Sea, Armada, The Core, Black Sun, Prism Nebula, Warp Rift, Leviathan Reef, Iron Citadel and Brahmand Gate). In Rock Belt, large asteroids cannot be destroyed and must be dodged. In Ice Moon, frost shots freeze the ship (slower movement and firing) instead of costing a life; a second freeze while frozen costs a life. In Storm Giant, gusts of wind push the ship sideways and lightning strikes a column of the screen about a second after a flickering warning line appears. In The Hive, captured pilots drift down wrapped in green webs: shooting or touching the web frees them for score and coins, and every third rescue drops an extra life. In Scrap Sea, a cargo ship flies ahead of the player: raiders line up above it and dive, scrap dents it and snipers fire yellow shots at it; if its hull reaches zero the mission is lost, and the hull slowly repairs itself when left alone. In Armada, every enemy that leaves the bottom of the screen alive weakens a defence line of 12 points (a frigate costs 3); at zero the mission is lost. Two computer-flown wingmen fly beside the player and fire with them. In The Core, the final boss cannot be damaged while shield nodes circle it; destroying every node opens it for about eight seconds, after which the nodes return, one more each time (up to five). It has three stages that add frost, lightning, spiral fire, wind and mites. In Black Sun, phantoms fade out of sight and cannot be hit while cloaked, lancers stop and fire a beam straight down after a red warning line, gravity pulls the ship toward the eclipsed sun, and the boss Rahu adds rings, summoned phantoms and three-way beam sweeps in its last stage. In Prism Nebula, reflectors bounce shots back while their mirror is shut, and the boss Mayavi hides among copies of itself; only the real one glows, and a copy shatters into a ring of shots when hit. In Warp Rift, a red arrow at the bottom edge warns of an ambusher coming up from behind, blinkers jump to a marked ring, and the boss Kaal Chakra sweeps clock hands of fire, makes bubbles of slow time and fires rings that rewind back to it. In Leviathan Reef, spore pods burst into seeking seedlings, jellies split in two, and the sea-dragon boss Makara's head is armoured while more than two of its seven body segments live. In Iron Citadel, bastions track the ship with twin cannon, minelayers drop mines that blink red and burst, and the boss Tripura is shielded until its three flying cities are destroyed. In Brahmand Gate, tether pairs carry a beam between them that hurts once it glows, guardians are shielded by orbiting orbs, and the final boss Mahasura mirrors the ship's position and uses the attacks of earlier bosses.
 - [Mindquiver]({SITE}/mindquiver/): free arrow puzzle (early test build, browser). Every arrow leaves the board in the direction it points if its way is clear; tap them out in the right order with three lives. 165 levels, 10 puzzles each, every level on a board cut to its own picture; a Mind Map of 33 zones, stars and Brain Power ranks, a time to beat for the third star, pinch to zoom, a Zen mode with no lives, and settings for sound, vibration, theme and language (English, Hinglish, Spanish, French, German). Progress is saved in the browser; no account yet.
+
+## Apps
+
+- [W3Converter: Offline PDF Tools](https://play.google.com/store/apps/details?id=com.w3converter.app): free Android app (Google Play, package com.w3converter.app) by Evolvcode Solutions. Scan documents with the camera, images to PDF, merge, split, organise (reorder, rotate, delete pages), compress, sign, password-protect (AES-256) and unlock PDFs. Works fully offline: it has no internet permission and no account, so files never leave the phone. Privacy: {SITE}/privacy/#w3converter
 
 ## Facts
 
