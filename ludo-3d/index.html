@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ludo 3D: free Ludo game with a real physics dice (Android, Windows)</title>
+<meta name="description" content="Ludo 3D is a free Ludo board game with a real physics dice, easy and smart computer players and 1 to 4 players on one device. Download it for Android or Windows and play offline.">
+<link rel="canonical" href="https://games.codingcush.com/ludo-3d/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CodingCush Games">
+<meta property="og:title" content="Ludo 3D: free Ludo game with a real physics dice (Android, Windows)">
+<meta property="og:description" content="Ludo 3D is a free Ludo board game with a real physics dice, easy and smart computer players and 1 to 4 players on one device. Download it for Android or Windows and play offline.">
+<meta property="og:url" content="https://games.codingcush.com/ludo-3d/">
+<meta property="og:image" content="https://games.codingcush.com/assets/ludo3d-og.jpg">
+<meta property="og:image:alt" content="Ludo 3D board with tokens and the dice">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://games.codingcush.com/assets/ludo3d-og.jpg">
+<meta name="theme-color" content="#070b1a">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.png" type="image/png" sizes="64x64">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preload" as="image" href="/assets/ludo3d-800.webp" imagesrcset="/assets/ludo3d-480.webp 480w, /assets/ludo3d-800.webp 800w, /assets/ludo3d-1280.webp 1280w" imagesizes="(max-width: 820px) 94vw, 540px" fetchpriority="high">
+<style>.notice{display:block;position:relative;z-index:3;text-align:center;padding:10px 16px;font:600 14px/1.4 system-ui,sans-serif;color:#06131f;text-decoration:none}
+.notice-info{background:#6fd8ff}.notice-good{background:#7ef0b0}.notice-warn{background:#ffcf5a}
+a.notice:hover{text-decoration:underline}
+:root{--bg:#070b1a;--panel:rgba(14,21,48,.82);--line:#26335f;--text:#eef2ff;--muted:#b4bfdf;--accent:#6fd8ff;--gold:#ffd166;--radius:18px}
+*{box-sizing:border-box}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:0;transition:opacity 1.2s}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;
+ background-image:radial-gradient(900px 500px at 85% -10%,rgba(95,212,255,.15),transparent 60%),radial-gradient(700px 500px at -10% 30%,rgba(140,90,255,.13),transparent 60%);background-repeat:no-repeat}
+a{color:var(--accent)}
+img{max-width:100%;height:auto;display:block}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;background:#fff;color:#000;padding:8px 12px;border-radius:8px;z-index:9}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0}
+.brand{font-weight:800;font-size:19px;letter-spacing:.06em;text-decoration:none;color:var(--text)}
+.brand span{color:var(--accent)}
+nav a{color:var(--muted);text-decoration:none;margin-left:20px;font-weight:600;font-size:15px;padding:8px 0;display:inline-block}
+nav a:hover{color:var(--text)}
+h1,h2,h3{line-height:1.15;margin:0;letter-spacing:.01em;text-shadow:0 2px 18px rgba(4,8,24,.9)}
+.lead,.prose p,.crumbs{text-shadow:0 1px 10px rgba(4,8,24,.95)}
+h1{font-size:clamp(34px,5.6vw,60px);font-weight:800}
+h2{font-size:clamp(24px,3vw,30px);margin-bottom:16px}
+h3{font-size:20px}
+.hero{display:grid;grid-template-columns:1.05fr 1fr;gap:36px;align-items:center;padding:26px 0 48px}
+.tag{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);border:1px solid var(--line);border-radius:99px;padding:5px 12px;margin-bottom:14px}
+.lead{color:var(--muted);font-size:19px;max-width:48ch;margin:14px 0 24px}
+.btn{display:inline-flex;align-items:center;gap:10px;background:linear-gradient(180deg,#8fe4ff,#45b4ee);color:#04121f;font-weight:800;text-decoration:none;padding:15px 28px;border-radius:14px;box-shadow:0 10px 30px rgba(63,180,240,.3);transition:transform .15s}
+.btn:hover{transform:translateY(-2px)}
+.btn.ghost{background:none;color:var(--text);border:1px solid var(--line);box-shadow:none;margin-left:10px}
+.shot{position:relative;border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.5);display:block;aspect-ratio:1366/768;background:#050816}
+.shot .badge{position:absolute;right:14px;bottom:14px;background:rgba(7,11,26,.85);border:1px solid var(--line);padding:8px 14px;border-radius:10px;font-weight:800;font-size:14px;letter-spacing:.1em;color:var(--text)}
+section{padding:22px 0 40px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;text-decoration:none;color:var(--text);display:flex;flex-direction:column;transition:transform .18s,border-color .18s}
+a.card:hover{transform:translateY(-4px);border-color:var(--accent)}
+.card .body{padding:16px 18px 20px}
+.card p{color:var(--muted);margin:6px 0 12px;font-size:15.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:0;list-style:none}
+.chips li{font-size:13px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:3px 10px}
+.card.soon{align-items:center;justify-content:center;text-align:center;min-height:280px;border-style:dashed;color:var(--muted);padding:24px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+.panel h3{margin-bottom:12px}
+.board{list-style:none;margin:0;padding:0;min-height:200px}
+.board li{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.board li:last-child{border:0}
+.board .place{width:26px;color:var(--muted);font-weight:700}
+.board li:first-child .place,.board li:first-child .score{color:var(--gold)}
+.board .name{flex:1}
+.board .score{font-variant-numeric:tabular-nums;font-weight:700}
+.steps{margin:0;padding-left:22px;color:var(--muted)}
+.steps li{margin-bottom:8px}
+.steps b,.prose b{color:var(--text)}
+.prose{max-width:72ch}
+.prose p,.prose li{color:var(--muted)}
+.prose p{margin:0 0 14px}
+table{width:100%;border-collapse:collapse;font-size:15.5px}
+caption{text-align:left;color:var(--muted);padding-bottom:8px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.scroll{overflow-x:auto}
+kbd{background:#182247;border:1px solid var(--line);border-bottom-width:3px;border-radius:7px;padding:1px 8px;font:600 14px ui-monospace,Menlo,Consolas,monospace;color:var(--text)}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,250px));gap:16px}
+.shots img{border-radius:14px;border:1px solid var(--line);width:100%}
+details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 18px;margin-bottom:10px}
+summary{cursor:pointer;font-weight:700;padding:12px 0;font-size:17px}
+details p{color:var(--muted);margin:0 0 14px}
+.crumbs{color:var(--muted);font-size:14px;padding:4px 0 0}
+.crumbs a{color:var(--muted)}
+.note{border-left:3px solid var(--gold);padding:6px 14px;color:var(--muted);margin:0 0 18px}
+footer{border-top:1px solid var(--line);color:var(--muted);padding:22px 0 40px;font-size:14.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+footer a{color:var(--muted)}
+/* Downloads box on a game page */
+.dl{position:relative;margin:0 0 46px;padding:30px 30px 26px;border-radius:24px;background:linear-gradient(160deg,rgba(24,38,84,.92),rgba(10,15,36,.92));border:1px solid transparent;background-clip:padding-box;box-shadow:0 20px 60px rgba(3,6,20,.55)}
+.dl::before{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:25px;background:linear-gradient(135deg,rgba(111,216,255,.75),rgba(140,90,255,.45) 45%,rgba(255,209,102,.6))}
+.dl-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 24px;margin-bottom:22px}
+.dl-head h2{margin:6px 0 0}
+.dl-head p{margin:0;color:var(--muted);max-width:520px}
+.dl-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.dl-card{display:flex;flex-direction:column;gap:12px;padding:22px;border-radius:18px;background:rgba(7,11,26,.62);border:1px solid var(--line);transition:border-color .2s,transform .2s}
+.dl-card:hover{border-color:rgba(111,216,255,.6);transform:translateY(-2px)}
+.dl-top{display:flex;align-items:center;gap:14px}
+.dl-icon{flex:none;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(180deg,rgba(111,216,255,.22),rgba(111,216,255,.06));border:1px solid rgba(111,216,255,.35);color:var(--accent)}
+.dl-top h3{margin:0;font-size:22px}
+.dl-top small{display:block;color:var(--muted);font-size:14px;margin-top:2px}
+.dl-meta{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.dl-meta li{font-size:13px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:4px 10px}
+.dl-card .btn{justify-content:center;margin:4px 0 0}
+.dl-card details{color:var(--muted);font-size:14.5px}
+.dl-card summary{cursor:pointer;color:var(--text);font-weight:600}
+.dl-card details ol{margin:8px 0 0;padding-left:20px}
+.dl-card details li{margin-bottom:4px}
+.dl-perks{display:flex;flex-wrap:wrap;gap:10px 26px;margin:22px 0 0;padding:16px 0 0;border-top:1px solid var(--line);list-style:none;color:var(--muted);font-size:15px}
+.dl-perks li::before{content:"✓";color:#7ef0b0;font-weight:800;margin-right:8px}
+@media (max-width:820px){.dl{padding:22px 18px}.dl-grid{grid-template-columns:1fr}.dl-card .btn{padding:14px 16px;font-size:16px}}
+/* Devbhoomi Drive page */
+.dl-grid.three{grid-template-columns:repeat(3,1fr)}
+.dl-grid.three .dl-card .btn{margin-top:auto}
+.dl-card.mine{border-color:rgba(255,209,102,.7)}
+@media (max-width:1000px){.dl-grid.three{grid-template-columns:1fr}}
+.facts{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;list-style:none;margin:0 0 40px;padding:0}
+.facts li{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-align:center}
+.facts b{display:block;font-size:24px;color:var(--gold);line-height:1.2}
+.facts span{font-size:13.5px;color:var(--muted)}
+@media (max-width:820px){.facts{grid-template-columns:repeat(3,1fr)}.facts b{font-size:18px;white-space:nowrap}.facts span{font-size:12.5px}.facts li{padding:10px 6px}}
+.feats{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:18px}
+.feat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px}
+.feat h3{font-size:18.5px;margin-bottom:8px;color:var(--text)}
+.feat p{margin:0;color:var(--muted);font-size:15.5px}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:16px}
+.gallery figure{margin:0}
+.gallery img{border-radius:14px;border:1px solid var(--line);width:100%;aspect-ratio:16/9;object-fit:cover}
+.gallery figcaption{color:var(--muted);font-size:14px;margin-top:6px}
+@media (max-width:820px){.hero,.cols{grid-template-columns:1fr}.hero{padding-top:8px}nav a{margin-left:14px}.btn.ghost{margin:10px 0 0}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto}}</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":["VideoGame","SoftwareApplication"],"@id":"https://games.codingcush.com/ludo-3d/#game","name":"Ludo 3D","url":"https://games.codingcush.com/ludo-3d/","description":"Ludo 3D is a free Ludo board game with a real physics dice, easy and smart computer players and 1 to 4 players on one device. Download it for Android or Windows and play offline.","genre":["Board game","Ludo"],"gamePlatform":["Android","Windows"],"applicationCategory":"GameApplication","operatingSystem":"Android 7 or newer, Windows 10 or 11","playMode":["SinglePlayer","MultiPlayer"],"numberOfPlayers":{"@type":"QuantitativeValue","minValue":1,"maxValue":4},"inLanguage":"en","softwareVersion":"1.0.0","image":"https://games.codingcush.com/assets/ludo3d-og.jpg","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@id":"https://codingcush.com/#org"},"publisher":{"@id":"https://codingcush.com/#org"},"subjectOf":{"@type":"Course","name":"Ludo Game in Godot 4: Full Course in Hindi","url":"https://codingcush.com/ludo-game-godot-4-full-course-hindi","provider":{"@id":"https://codingcush.com/#org"},"description":"A free one-shot course that builds Ludo 3D from scratch in Godot 4 with GDScript."},"dateModified":"2026-12-18"},{"@type":"Organization","@id":"https://codingcush.com/#org","name":"CodingCush","url":"https://codingcush.com/"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Games","item":"https://games.codingcush.com/"},{"@type":"ListItem","position":2,"name":"Ludo 3D","item":"https://games.codingcush.com/ludo-3d/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is Ludo 3D free?","acceptedAnswer":{"@type":"Answer","text":"Yes. Ludo 3D is free, has no ads and no purchases, and needs no account. Download it for Android or Windows and play offline."}},{"@type":"Question","name":"Can I play Ludo 3D against the computer?","acceptedAnswer":{"@type":"Answer","text":"Yes. For each of the four colours you choose Human, Easy bot, Smart bot or Off, so you can play alone against one to three bots or pass the device between two to four players."}},{"@type":"Question","name":"How do I roll the dice in Ludo 3D?","acceptedAnswer":{"@type":"Answer","text":"Tap the dice in your box to roll it, hold it and swipe to throw it onto the board, or press the Roll button. On a keyboard press Space. The dice is a real physics object, so every throw is different."}},{"@type":"Question","name":"Which Ludo rules does the game use?","acceptedAnswer":{"@type":"Answer","text":"A token leaves its yard on a six. Landing on another colour's token sends it home, except on the eight safe squares (the four start squares and the four star squares). A six, a capture or reaching home gives another turn, three sixes in a row end the turn, and a token needs the exact number to reach home."}},{"@type":"Question","name":"Can I learn to make this game myself?","acceptedAnswer":{"@type":"Answer","text":"Yes. Ludo 3D was built from scratch in a free 1 hour 47 minute Godot 4 course in Hindi, with an English audio track and subtitles. The course page on codingcush.com has the video, the starter project and the full source code."}},{"@type":"Question","name":"Does the game save my match?","acceptedAnswer":{"@type":"Answer","text":"Yes. The match is saved at the start of every turn. If you close the game, the main menu shows Continue and the match starts again where you left it."}}]}]}</script>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<a class="skip" href="#main">Skip to content</a>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="/">CODING<span>CUSH</span> GAMES</a>
+  <nav aria-label="Main"><a href="/#games">Games</a><a href="/#apps">Apps</a><a href="/#leaderboard">Leaderboard</a><a href="https://codingcush.com/">Tutorials</a></nav>
+</header>
+<main id="main">
+
+<p class="crumbs"><a href="/">Games</a> › Ludo 3D</p>
+<div class="hero">
+  <div>
+    <span class="tag">Board game · Free · Android &amp; Windows</span>
+    <h1>Ludo 3D</h1>
+    <p class="lead">Ludo 3D is a free Ludo board game for Android and Windows with a real physics dice: tap it to roll, or hold and swipe to throw it onto the board. Play against easy or smart computer players, or pass the device between up to four people. It works offline, with no ads and no account.</p>
+    <a class="btn" href="#download">⬇ Download</a><a class="btn ghost" href="https://codingcush.com/ludo-game-godot-4-full-course-hindi">Learn to make it</a>
+  </div>
+  <a class="shot" href="#download" aria-label="Download Ludo 3D"><img src="/assets/ludo3d-800.webp" srcset="/assets/ludo3d-480.webp 480w, /assets/ludo3d-800.webp 800w, /assets/ludo3d-1280.webp 1280w" sizes="(max-width: 820px) 94vw, 540px" width="1280" height="720" alt="Ludo 3D gameplay: the four-colour board seen from above, tokens on the track and the dice in the red player's box" fetchpriority="high" decoding="async"><span class="badge">⬇ FREE</span></a>
+</div>
+
+<section class="dl" id="download" aria-labelledby="dl-h">
+  <div class="dl-head">
+    <div><span class="tag">Play offline</span><h2 id="dl-h">Download Ludo 3D for your phone or computer</h2></div>
+    <p>A free app for Android and Windows. It needs no internet, no account and has no ads.</p>
+  </div>
+  <div class="dl-grid">
+    <article class="dl-card">
+      <div class="dl-top"><span class="dl-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10.5 18.5h3"/></svg></span><div><h3>Android</h3><small>Android 7 or newer, 64-bit phone or tablet</small></div></div>
+      <ul class="dl-meta"><li>Version 1.0.0</li><li>57 MB</li><li>APK</li></ul>
+      <a class="btn" href="/downloads/Ludo-3D-1.0.0-Android.apk" download data-download="ludo3d_android">⬇ Download for Android</a>
+      <details><summary>How to install</summary><ol><li>Tap <b>Download for Android</b>. If Chrome asks whether to keep the file, tap <b>Download anyway</b>.</li><li>Open the downloaded <b>Ludo 3D</b> APK from your notifications or the Downloads folder.</li><li>If Android asks, allow <b>Install unknown apps</b> for your browser or file manager, then go back and tap <b>Install</b>.</li><li>Open <b>Ludo 3D</b>, tap <b>Play</b>, choose the players and tap <b>Start</b>.</li></ol></details>
+    </article>
+    <article class="dl-card">
+      <div class="dl-top"><span class="dl-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="13" rx="2"/><path d="M8 20.5h8M12 16.5v4"/></svg></span><div><h3>Windows</h3><small>Windows 10 or 11, 64-bit</small></div></div>
+      <ul class="dl-meta"><li>Version 1.0.0</li><li>38 MB</li><li>No installer</li></ul>
+      <a class="btn" href="/downloads/Ludo-3D-1.0.0-Windows.zip" download data-download="ludo3d_win">⬇ Download for Windows</a>
+      <details><summary>First time opening it</summary><ol><li>Open the downloaded zip and drag the <b>Ludo 3D</b> folder out, for example to your Desktop.</li><li>Double-click <b>Ludo3D.exe</b>. It is one file with nothing to install.</li><li>If Windows says <b>&ldquo;Windows protected your PC&rdquo;</b>, click <b>More info</b>, then <b>Run anyway</b>. This shows for new games that are not yet known to Windows.</li></ol></details>
+    </article>
+  </div>
+  <ul class="dl-perks"><li>Works without internet</li><li>1 to 4 players on one device</li><li>Easy and smart bots</li><li>Match saved automatically</li></ul>
+</section>
+
+<section id="how" aria-labelledby="how-h">
+  <h2 id="how-h">How to play Ludo 3D</h2>
+  <div class="prose"><p>Each player has four tokens. Roll the dice, move a token that many squares clockwise around the board, and be the first to bring all four tokens home. Tokens that can move glow; tap one to move it. When only one token can move, it moves by itself.</p></div>
+  <div class="scroll"><table>
+    <caption>Controls</caption>
+    <thead><tr><th scope="col">Action</th><th scope="col">Touch or mouse</th><th scope="col">Keyboard</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Roll the dice</th><td>Tap the dice, hold and swipe it, or press Roll</td><td><kbd>Space</kbd></td></tr>
+      <tr><th scope="row">Move a token</th><td>Tap a glowing token</td><td><kbd>1</kbd> to <kbd>4</kbd></td></tr>
+      <tr><th scope="row">Turn the board</th><td>—</td><td><kbd>Q</kbd> and <kbd>E</kbd></td></tr>
+      <tr><th scope="row">Pause</th><td>Pause button</td><td><kbd>Esc</kbd></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="rules-h">
+  <h2 id="rules-h">Rules of the game</h2>
+  <div class="scroll"><table>
+    <caption>Ludo rules used in Ludo 3D</caption>
+    <thead><tr><th scope="col">Rule</th><th scope="col">How it works</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Leaving the yard</th><td>A token comes out only on a six and lands on its colour's start square.</td></tr>
+      <tr><th scope="row">Capturing</th><td>Landing on a square with another colour's token sends that token back to its yard.</td></tr>
+      <tr><th scope="row">Safe squares</th><td>The four start squares and the four star squares. Tokens there cannot be captured.</td></tr>
+      <tr><th scope="row">Extra turn</th><td>A six, a capture, or a token reaching home gives another turn.</td></tr>
+      <tr><th scope="row">Three sixes</th><td>Three sixes in a row end the turn without a move.</td></tr>
+      <tr><th scope="row">Reaching home</th><td>A token needs the exact number to reach home, 56 squares from its start.</td></tr>
+      <tr><th scope="row">Winning</th><td>The first player with all four tokens home is ranked first; the game goes on until one player is left.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="shots" style="margin-top:20px;grid-template-columns:repeat(auto-fit,minmax(240px,400px))">
+    <img src="/assets/ludo3d-shot-dice.webp" width="800" height="450" loading="lazy" decoding="async" alt="The physics dice rolling across the Ludo 3D board">
+    <img src="/assets/ludo3d-shot-setup.webp" width="800" height="450" loading="lazy" decoding="async" alt="Ludo 3D match setup: Human, Bot Easy, Bot Smart or Off for each colour">
+  </div>
+</section>
+
+<section aria-labelledby="bots-h">
+  <h2 id="bots-h">Computer players</h2>
+  <div class="prose"><p>The <b>easy bot</b> plays any move it is allowed to make. The <b>smart bot</b> gives every possible move a score, for example 100 for a capture, 80 for bringing a token home and 40 for stopping on a safe square, takes points off for stopping within six squares in front of an opponent, and plays the best one. In 1,000 test games against three easy bots, the smart bot won 782.</p></div>
+</section>
+
+<section aria-labelledby="learn-h">
+  <h2 id="learn-h">Made in a free Godot 4 course</h2>
+  <div class="prose"><p>Ludo 3D was built from an empty script in a free one-shot course on CodingCush: 1 hour 47 minutes, 12 chapters, taught in Hindi with an English audio track and English subtitles. The course covers the board, the rules, the physics dice, the bots, saving, and the Android and Windows export. The starter project and the complete source code are free.</p>
+  <p><a class="btn" href="https://codingcush.com/ludo-game-godot-4-full-course-hindi">Course page and source code</a><a class="btn ghost" href="https://youtu.be/e22u8aPCpcA" rel="noopener">Watch on YouTube</a></p></div>
+</section>
+
+<section aria-labelledby="faq-h">
+  <h2 id="faq-h">Ludo 3D questions and answers</h2>
+  <details><summary>Is Ludo 3D free?</summary><p>Yes. Ludo 3D is free, has no ads and no purchases, and needs no account. Download it for Android or Windows and play offline.</p></details><details><summary>Can I play Ludo 3D against the computer?</summary><p>Yes. For each of the four colours you choose Human, Easy bot, Smart bot or Off, so you can play alone against one to three bots or pass the device between two to four players.</p></details><details><summary>How do I roll the dice in Ludo 3D?</summary><p>Tap the dice in your box to roll it, hold it and swipe to throw it onto the board, or press the Roll button. On a keyboard press Space. The dice is a real physics object, so every throw is different.</p></details><details><summary>Which Ludo rules does the game use?</summary><p>A token leaves its yard on a six. Landing on another colour's token sends it home, except on the eight safe squares (the four start squares and the four star squares). A six, a capture or reaching home gives another turn, three sixes in a row end the turn, and a token needs the exact number to reach home.</p></details><details><summary>Can I learn to make this game myself?</summary><p>Yes. Ludo 3D was built from scratch in a free 1 hour 47 minute Godot 4 course in Hindi, with an English audio track and subtitles. The course page on codingcush.com has the video, the starter project and the full source code.</p></details><details><summary>Does the game save my match?</summary><p>Yes. The match is saved at the start of every turn. If you close the game, the main menu shows Continue and the match starts again where you left it.</p></details>
+  <p style="margin-top:22px"><a class="btn" href="#download">⬇ Download Ludo 3D</a></p>
+</section>
+
+</main>
+<footer><span>© 2026 CodingCush. Free browser games made with the Godot engine.</span><span><a href="/">All games</a> · <a href="/privacy/">Privacy</a> · <a href="/delete-account/">Delete account</a> · <a href="https://codingcush.com/">codingcush.com</a></span></footer>
+</div>
+<script>(function(){
+var c=document.getElementById("sky");if(!c||!c.getContext)return;
+var still=matchMedia("(prefers-reduced-motion: reduce)").matches,x=c.getContext("2d"),W,H,D,stars=[],gal,gs,left=0,clouds=0,t=0,mx=0,my=0,px=0,py=0,cx=-999,cy=-999,run=true;
+function rnd(a,b){return a+Math.random()*(b-a)}
+function galaxy(){ // drawn once into its own canvas, then only rotated: cheap on every frame
+ gs=Math.round(Math.min(Math.max(W,H)*1.15,1500)*D);gal=document.createElement("canvas");gal.width=gal.height=gs;
+ var g=gal.getContext("2d"),m=gs/2;
+ var core=g.createRadialGradient(m,m,0,m,m,m*.55);core.addColorStop(0,"rgba(255,240,215,.9)");core.addColorStop(.06,"rgba(255,205,160,.42)");core.addColorStop(.25,"rgba(130,110,255,.16)");core.addColorStop(.6,"rgba(70,100,255,.05)");core.addColorStop(1,"rgba(60,90,255,0)");
+ g.fillStyle=core;g.fillRect(0,0,gs,gs);g.globalCompositeOperation="lighter";left=W<700?3600:9000;clouds=70;paint();
+}
+function paint(){ // a slice per frame, so building the picture never makes the page stutter
+ var g=gal.getContext("2d"),m=gs/2,i,r,a,k,n=Math.min(left,500);
+ for(i=0;i<n;i++){k=Math.pow(Math.random(),.62);r=k*m*.96;a=(left-i)%2*3.1416+k*5.6+rnd(-.26,.26)*(1.15-k)+(Math.random()<.18?rnd(-1.2,1.2):0);
+  g.fillStyle="rgba("+Math.round(150+105*(1-k))+","+Math.round(170+50*(1-k))+",255,"+(0.3+Math.random()*.65).toFixed(2)+")";
+  var s=(Math.random()<.05?2.8:rnd(.8,1.9))*D;g.fillRect(m+Math.cos(a)*r+rnd(-9,9)*D*k,m+Math.sin(a)*r+rnd(-9,9)*D*k,s,s);}
+ left-=n;
+ for(i=0;i<6&&clouds>0;i++,clouds--){k=Math.pow(Math.random(),.7);r=k*m*.85;a=(clouds%2)*3.1416+k*5.6+rnd(-.15,.15);var bx=m+Math.cos(a)*r,by=m+Math.sin(a)*r,br=rnd(30,80)*D,c2=g.createRadialGradient(bx,by,0,bx,by,br);c2.addColorStop(0,clouds%3?"rgba(90,160,255,.16)":"rgba(255,110,190,.14)");c2.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=c2;g.fillRect(bx-br,by-br,br*2,br*2);}
+ if(left>0||clouds>0){if(still)draw();requestAnimationFrame(paint)}else if(still)draw();
+}
+function size(){D=Math.min(window.devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D;
+ stars=[];var n=Math.min(260,Math.round(W*H/5200)),i;for(i=0;i<n;i++)stars.push({x:Math.random(),y:Math.random(),z:rnd(.2,1),p:rnd(0,6.3),s:rnd(.6,1.7)});galaxy();draw();}
+function draw(){
+ x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);
+ px+=(mx-px)*.05;py+=(my-py)*.05;
+ var gx=(W*(W<700?.5:.56)+px*-46)*D,gy=(H*.46+py*-32-scrollY*.1)*D,i,s,sx,sy,d,b;
+ x.save();x.translate(gx,gy);x.rotate(-.35);x.scale(1,.5);x.rotate(t*.03);x.globalAlpha=W<700?.6:.95;x.drawImage(gal,-gs/2,-gs/2);x.restore();
+ for(i=0;i<stars.length;i++){s=stars[i];
+  sx=((s.x*W+px*-70*s.z)%W+W)%W;sy=((s.y*H+py*-50*s.z-scrollY*.25*s.z)%H+H)%H;
+  d=Math.hypot(sx-cx,sy-cy);b=.35+.3*Math.sin(t*1.6+s.p)+(d<150?(1-d/150)*.9:0);
+  if(d<150){sx+=(sx-cx)/d*(150-d)*.12;sy+=(sy-cy)/d*(150-d)*.12}
+  x.globalAlpha=Math.min(1,b*s.z+.15);x.fillStyle=d<150?"#bfeaff":"#fff";var r=s.s*s.z*D*(d<150?1.5:1);x.fillRect(sx*D,sy*D,r,r);}
+ if(cx>-900){var h=x.createRadialGradient(cx*D,cy*D,0,cx*D,cy*D,190*D);h.addColorStop(0,"rgba(111,216,255,.11)");h.addColorStop(1,"rgba(111,216,255,0)");x.globalAlpha=1;x.fillStyle=h;x.fillRect((cx-190)*D,(cy-190)*D,380*D,380*D);}
+}
+function loop(){if(!run)return;t+=1/60;draw();requestAnimationFrame(loop)}
+function point(e){var p=e.touches?e.touches[0]:e;if(!p)return;cx=p.clientX;cy=p.clientY;mx=cx/W*2-1;my=cy/H*2-1;if(still)draw()}
+function start(){size();c.style.opacity=1;if(!still)requestAnimationFrame(loop);
+ addEventListener("pointermove",point,{passive:true});addEventListener("touchmove",point,{passive:true});
+ addEventListener("pointerleave",function(){cx=cy=-999});
+ var rt;addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(size,160)});
+ addEventListener("scroll",function(){if(still)draw()},{passive:true});
+ document.addEventListener("visibilitychange",function(){var was=run;run=!document.hidden;if(run&&!was&&!still)requestAnimationFrame(loop)});}
+// Wait until the page itself has finished loading, so the animation never delays the content.
+function later(){setTimeout(function(){(window.requestIdleCallback||function(f){setTimeout(f,1)})(start)},600)}
+if(document.readyState==="complete")later();else addEventListener("load",later);
+})();</script>
+<script>(function () {
+  var where = location.pathname.replace(/^\/|\/$/g, '').replace(/[^a-z0-9]+/gi, '_').toLowerCase().slice(0, 16) || 'home';
+  function send(name, detail) {
+    try {
+      var body = JSON.stringify({ game: 'hub', name: name, level: 0, detail: detail });
+      if (navigator.sendBeacon) { navigator.sendBeacon('/api/index.php?action=event', new Blob([body], { type: 'text/plain' })); }
+    } catch (e) { /* counting must never get in the way */ }
+  }
+  try {
+    if (!sessionStorage.getItem('vy_seen_' + where)) { sessionStorage.setItem('vy_seen_' + where, '1'); send('page_view', where); }
+  } catch (e) { send('page_view', where); }
+  document.addEventListener('click', function (e) {
+    var link = e.target.closest && e.target.closest('a[href*="/play/"]');
+    if (link) { send('play_click', where); }
+    var file = e.target.closest && e.target.closest('a[data-download]');
+    if (file) { send('download', file.getAttribute('data-download')); }
+  });
+  window.addEventListener('appinstalled', function () { send('install', 'hub'); });
+  fetch('/api/index.php?action=site_config').then(function (r) { return r.json(); }).then(function (c) {
+    var text = '', link = '', tone = 'info';
+    if (c.maintenance && c.maintenance.on) { text = c.maintenance.message || 'The games are being updated. Please check back in a little while.'; tone = 'warn'; }
+    else if (c.notice && c.notice.text) { text = c.notice.text; link = c.notice.link || ''; tone = c.notice.tone || 'info'; }
+    if (!text) { return; }
+    var bar = document.createElement(link ? 'a' : 'div');
+    bar.className = 'notice notice-' + (/^(info|good|warn)$/.test(tone) ? tone : 'info');
+    bar.textContent = text;
+    if (link && /^(https?:)?\//.test(link)) { bar.href = link; }
+    document.body.insertBefore(bar, document.body.firstChild.nextSibling);
+  }).catch(function () {});
+})();</script>
+</body>
+</html>
